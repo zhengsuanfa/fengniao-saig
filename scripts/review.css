@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f6fc;
+  color: #172947;
+  font:
+    16px/1.5 "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e2e8f3;
+}
+header div,
+main {
+  max-width: 1340px;
+  margin: auto;
+  padding: 0 40px;
+}
+header div,
+h2 {
+  display: flex;
+  align-items: center;
+}
+header div {
+  height: 76px;
+}
+header strong {
+  font-size: 21px;
+}
+header b {
+  color: #105bfa;
+  font-size: 25px;
+}
+header span {
+  padding-left: 20px;
+  border-left: 1px solid #e1e6ef;
+  margin-left: 20px;
+  color: #3d5068;
+}
+small {
+  margin-left: auto;
+  background: #e5f6f1;
+  color: #10705b;
+  border-radius: 24px;
+  padding: 5px 16px;
+}
+p {
+  margin: 3px 0;
+  color: #596b87;
+}
+.label {
+  margin: 32px 0 2px;
+  color: #1154dd;
+  font-weight: 650;
+  letter-spacing: 1px;
+  font-size: 14px;
+}
+h1 {
+  font-size: 32px;
+  margin: 0 0 4px;
+}
+section {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 26px 0 20px;
+}
+article,
+.sheet {
+  background: white;
+  border: 1px solid #dfe6f3;
+  border-radius: 14px;
+}
+article {
+  color: #576982;
+  padding: 18px 24px;
+  font-size: 15px;
+}
+article strong {
+  display: block;
+  color: #162a49;
+  font-size: 27px;
+  line-height: 1.25;
+  margin-top: 6px;
+}
+article:first-child strong,
+td:first-child {
+  color: #1258de;
+  font-weight: 620;
+}
+.sheet {
+  overflow: auto;
+}
+h2 {
+  margin: 0;
+  font-size: 19px;
+  padding: 19px 24px;
+  justify-content: space-between;
+}
+h2 span,
+.hint {
+  font-size: 14px;
+  color: #637591;
+  font-weight: 400;
+}
+table {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 15px;
+}
+td,
+th {
+  padding: 12px 24px;
+  border-bottom: 1px solid #e8eef7;
+}
+th {
+  background: #f5f8ff;
+  color: #526782;
+  font-size: 14px;
+  font-weight: 500;
+}
+td:nth-last-child(2) {
+  white-space: normal;
+  min-width: 8em;
+  overflow-wrap: anywhere;
+}
+tr:hover {
+  background: #f8fbff;
+}
+footer {
+  padding: 18px 24px;
+  color: #1e4690;
+  background: #f6f9ff;
+  font-size: 15px;
+}
+.hint {
+  margin: 16px 0;
+}
+@media (max-width: 850px) {
+  section {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  header div,
+  main {
+    padding: 0 15px;
+  }
+  header span {
+    padding-left: 8px;
+    margin-left: 8px;
+    font-size: 14px;
+  }
+  article {
+    padding: 14px;
+  }
+  article strong {
+    font-size: 20px;
+  }
+  h2 {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  header strong {
+    font-size: 16px;
+  }
+}

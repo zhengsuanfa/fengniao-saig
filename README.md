@@ -2,6 +2,59 @@
 
 应用由 React、Vite、Node.js 和 OpenAI SDK 组成。迁移时复制整个项目目录，包含根目录的 api、server、src、scripts、tests、.env.example、package.json、package-lock.json、vite.config.js 和 vercel.json。只复制 HTML 或 dist 只会得到本地规划能力。请勿迁移或提交密钥。
 
+## 评审入口
+
+四项作品共用一个工作台，可分别体验和导出。选择 [26 空间布置](#saig-26) · [27 报价复核](#saig-27) · [28 现场验收](#saig-28) · [29 印刷出件](#saig-29)，或[下载完整源码](https://github.com/zhengsuanfa/fengniao-saig/archive/refs/heads/main.zip)。
+
+在 Node.js 22.12 或更新版本中，进入源码根目录运行以下命令。按终端显示的地址打开工作台，点「数据模拟」。离线体验无需密钥。自有照片的 AI 识别、对话和生成效果图需按下文配置服务端环境，再运行 `npm start`。
+
+```sh
+npm ci
+npm run build
+npm run serve:offline
+```
+
+## SAIG 26
+
+**活动布置方案智能体**　打开「平面布局」切换原始点位和功能分区，调整主舞台尺寸，检查座席与通道。进入「现场效果」对比原照，再核对物料、项目报价与完整提案。场地实测尺寸需人工确认，效果图标注「示意」。真实项目缺单价时保留待询价状态。
+
+- [方案计算](src/engine.js) · [对话入口](src/home/Home.jsx) · [图像合成](server/render.js) · [提案](src/proposal)
+- 在「保存项目」后，用下方复核后台读取项目 JSON，核对点位坐标、已布座席与合计。
+
+## SAIG 27
+
+**物料清单和报价自动核算**　打开「报价复核」，从「27 题测试素材」选择待复核报价。演示单的宽度、单价、数量与漏项互相抵消，总额保持 101,600 元。逐项修正并补回漏项，最后校正人民币大写。复核通过后可打印报价。
+
+- [报价复核与精确计算](src/quote27.html) · [待复核样本](src/samples/quote-review.json) · [正确样本](src/samples/quote-correct.json)
+- 通过「保存复核」导出 JSON。下方示例可直接用仓库内的样本启动后台。
+
+## SAIG 28
+
+**活动现场点位打卡与验收**　打开「现场验收」及「手机扫码」。电脑和手机连接同一可信局域网，选择「仅接收照片」体验回执、进度和处理记录。配置模型后可选择双图核对，查看功能证据和设计差异，证据不足的点位需人工复核。内测现场照片不公开，可上传获准使用的照片。
+
+- [验收工作台](src/inspection28.html) · [手机端](server/phone.html) · [双图识别](server/inspectionVision.js) · [判定规则](server/pointRubrics.js)
+- 在进度表中导出 CSV，使用下方复核后台检查完成率、缺项和不符点位。
+
+## SAIG 29
+
+**设计稿一键出印刷文件**　进入「印刷出件」，查看十款模拟设计稿或导入自己的尺寸表与同编号稿件。点击各行查看成品框和出血线，替换低清稿后核对预检状态。通过预检后批量导出 PDF 压缩包。
+
+- [尺寸匹配、预检与 PDF 生成](src/print29.html)
+- 把本工具生成的 PDF 解压在同一个目录，使用下方复核后台检查文件编号、成品框、出血及裁切标记。
+
+## 本机交付复核后台
+
+可选的只读工具。进入仓库根目录，在单独的终端任选一行，按实际文件名替换路径。打开终端输出的本机地址，使用完按 Ctrl+C 停止。程序只读取启动时指定的导出文件或 PDF 目录，刷新读取更新后的文件。无需模型密钥，无上传接口，结果与工作台编辑进度不自动同步。
+
+```sh
+node scripts/review.mjs 26 "项目.json"
+node scripts/review.mjs 27 src/samples/quote-review.json
+node scripts/review.mjs 28 "项目-进度.csv"
+node scripts/review.mjs 29 "解压后的PDF目录"
+```
+
+[复核后台实现](scripts/review.mjs) · [复核测试](tests/review.test.js)
+
 ## 对话首页与现场演示
 
 启动动画结束后进入对话。首页仅「数据模拟」载入预置案例。工作台可直接切换项目报价、报价复核、现场验收和印刷出件。实测请点「新建方案」，上传一张场地照片和一张平面图，粘贴活动需求或选取 UTF-8 TXT，再按回车或蓝色箭头。两张图可一起拖入，也能互换。请先确认资料可交由模型处理。真实生成需要启动服务并配置 SAIG，离线 HTML 可查看示例和已保存的项目。
