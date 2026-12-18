@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>蜂鸟 · 现场打卡</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #14223a;
+        font:
+          15px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          sans-serif;
+      }
+      main {
+        max-width: 620px;
+        margin: auto;
+        padding: 18px 18px 80px;
+        overflow-wrap: anywhere;
+      }
+      header,
+      .row,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        font-weight: 650;
+        font-size: 16px;
+      }
+      header small {
+        margin-left: auto;
+        color: #128263;
+        background: #e2f6ec;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+      }
+      header svg {
+        background: #0a57f6;
+        border-radius: 9px;
+        padding: 6px;
+      }
+      h1 {
+        font-size: 24px;
+        line-height: 1.3;
+        margin: 24px 0 6px;
+        letter-spacing: -0.6px;
+      }
+      p,
+      small,
+      footer {
+        font-size: 13px;
+        color: #61718b;
+        margin: 3px 0 14px;
+      }
+      input,
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      input[type="text"] {
+        border: 1px solid #dbe2ee;
+        background: white;
+        border-radius: 10px;
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+      }
+      #notice {
+        position: sticky;
+        top: 6px;
+        z-index: 1;
+        background: #e7efff;
+        color: #124bc7;
+        margin: 12px 0;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 14px;
+      }
+      #notice[data-state="saved"] {
+        color: #10664e;
+        background: #dbf5eb;
+      }
+      #notice[data-state="error"], #notice[data-outcome="diff"], #notice[data-outcome="failed"], #notice[data-outcome="review"] {
+        color: #a3460a;
+        background: #fff1db;
+      }
+      #thumb {
+        width: 52px;
+        height: 52px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex: none;
+      }
+      article {
+        padding: 16px;
+        background: white;
+        border-radius: 14px;
+        margin-top: 12px;
+        border: 1px solid #e0e6ee;
+      }
+      strong {
+        font-size: 17px;
+      }
+      b {
+        background: #eaf1ff;
+        color: #0855eb;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 14px;
+        max-width: 42%;
+      }
+      article p {
+        margin-top: 10px;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        background: #eef2f8;
+        padding: 11px 14px;
+        border-radius: 9px;
+        font-weight: 550;
+      }
+      button:disabled {
+        opacity: 0.52;
+      }
+      .take {
+        background: #0a57f6;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex: 1;
+      }
+      #retry {
+        background: white;
+        padding: 6px 10px;
+        margin-top: 8px;
+      }
+      footer {
+        margin: 20px 3px;
+      }
+      svg {
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#fff"
+          stroke-width="1.8"
+        >
+          <path d="M3 8h4l2-3h6l2 3h4v12H3z" />
+          <circle cx="12" cy="13.5" r="3.5" /></svg
+        >蜂鸟 · 现场验收<small>项目内部</small>
+      </header>
+      <h1 id="project">连接工作台中…</h1>
+      <p id="intro"></p>
+      <input
+        type="text"
+        id="operator"
+        placeholder="姓名或班组（选填）"
+        maxlength="32"
+        autocomplete="off"
+        aria-label="姓名或班组"
+      />
+      <div id="notice" role="status">
+        <div class="row">
+          <img id="thumb" hidden alt="本次照片" /><span id="state"
+            >正在获取点位…</span
+          >
+        </div>
+        <button id="retry" hidden>重试上传</button>
+      </div>
+      <div id="list"></div>
+      <input
+        id="camera"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+      /><input id="album" type="file" accept="image/*" hidden />
+      <footer>请勿转发二维码。上传成功后仍需负责人复核。</footer>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        code = location.hash.slice(1);
+      let chosen,
+        pending,
+        busy = false;
+      function notice(msg, state = "") {
+        delete $("notice").dataset.outcome;
+        $("notice").dataset.state = state;
+        $("state").textContent = msg;
+      }
+      async function api(path, data = {}) {
+        const controller = new AbortController(),
+          timer = setTimeout(() => controller.abort(), 25000);
+        try {
+          const r = await fetch("/" + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Fn-Code": code },
+            body: JSON.stringify(data),
+            signal: controller.signal,
+          });
+          const result = await r.json();
+          if (!r.ok) throw Error(result.error);
+          return result;
+        } catch (e) {
+          if (e.name === "AbortError" || e.name === "TypeError")
+            throw Error(
+              "无法连接电脑，请检查同一 Wi-Fi、电脑接收状态或重新扫码",
+            );
+          throw e;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      function lock(locked) {
+        busy = locked;
+        document
+          .querySelectorAll("button")
+          .forEach((b) => (b.disabled = locked));
+      }
+      async function init() {
+        if (!/^[a-zA-Z0-9_-]{32}$/.test(code))
+          throw Error("请扫描电脑上的完整二维码");
+        const v = await api("points");
+        $("project").textContent = v.name;
+        $("intro").textContent =
+          (v.sample ? "模拟项目 · " : "") +
+          v.points.length +
+          " 个点位 · " +
+          new Date(v.expires).toLocaleTimeString("zh-CN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }) +
+          " 前有效";
+        $("intro").textContent += v.ai
+          ? " · 项目已启用云端 AI 双图识别，请避免拍到人脸和无关资料。"
+          : " · 照片仅传至项目电脑。";
+        notice("选择点位拍照，确认照片后将自动上传。");
+        for (const p of v.points) {
+          const article = document.createElement("article");
+          article.innerHTML =
+            '<div class="row"><b></b><strong></strong></div><p></p><div class="actions"><button class="take"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>拍照打卡</span></button><button>从相册选</button></div>';
+          article.querySelector("b").textContent = p.id;
+          article.querySelector("strong").textContent = p.name;
+          article.querySelector("p").textContent = p.task;
+          article.querySelectorAll("button").forEach(
+            (b, i) =>
+              (b.onclick = () => {
+                if (busy) return;
+                if (
+                  pending &&
+                  !confirm("上一张照片尚未确认保存，确定改拍新照片？")
+                )
+                  return;
+                chosen = { id: p.id, label: article.querySelector("span") };
+                $(i ? "album" : "camera").click();
+              }),
+          );
+          $("list").append(article);
+        }
+      }
+      async function jpeg(file) {
+        const img = new Image(),
+          url = URL.createObjectURL(file);
+        try {
+          await new Promise((ok, fail) => {
+            img.onload = ok;
+            img.onerror = () =>
+              fail(Error("无法读取图片，请换用 JPG 或重新拍照"));
+            img.src = url;
+          });
+          const k = Math.min(
+            1,
+            1440 / Math.max(img.naturalWidth, img.naturalHeight),
+          );
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * k);
+          c.height = Math.round(img.naturalHeight * k);
+          if (Math.min(c.width, c.height) < 32) throw Error("照片过小，请重拍");
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          return c.toDataURL("image/jpeg", 0.86);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      let latest;
+      async function follow(ticket, id, label, receipt) {
+        label.dataset.ticket = ticket;
+        const update = (message) => {
+          if (label.dataset.ticket === ticket)
+            label.textContent = message + " · 重拍";
+          if (latest === ticket) {
+            notice(id + " · 电脑已保存，" + message, "saved");
+            $("notice").dataset.outcome=receipt.vision;
+          }
+        };
+        const states = {
+          done: "AI 外观相符",
+          diff: "明显不符，请检查",
+          review: "待负责人复核",
+          manual: "待补参考图",
+          failed: "AI 未成功，请在电脑重试",
+          replaced: "已更新，请查看电脑",
+        };
+        for (let i = 0; i < 100; i++) {
+          if (receipt.vision !== "pending") {
+            if (states[receipt.vision]) {
+              const scored = Number.isFinite(receipt.points);
+              update((scored ? "功能 " + receipt.points + " 分 · " : "") +
+                (scored && receipt.vision === "done" ? "通过" : states[receipt.vision]));
+            }
+            return;
+          }
+          update("AI 识别中");
+          await new Promise((ok) => setTimeout(ok, 1800));
+          if (label.dataset.ticket !== ticket) return;
+          try {
+            receipt = await api("status", { ticket });
+          } catch {
+            break;
+          }
+        }
+        update("结果请在电脑查看");
+      }
+      async function upload() {
+        if (!pending || busy) return;
+        lock(true);
+        $("retry").hidden = true;
+        const { id, ticket } = pending;
+        try {
+          notice(id + " · 正在上传，请保持本页打开…");
+          let r = await api("upload", pending);
+          for (let i = 0; i < 30 && r.state === "queued"; i++) {
+            notice(id + " · 已送达，等待电脑保存。请保持现场验收页打开。");
+            await new Promise((ok) => setTimeout(ok, 1100));
+            r = await api("status", { ticket });
+          }
+          if (r.state === "failed") {
+            pending.ticket = newTicket();
+            throw Error("电脑保存失败，请联系负责人检查存储后重试");
+          }
+          if (r.state !== "saved")
+            throw Error("尚未确认保存，请让负责人回到验收列表，再点重试");
+          chosen.label.textContent = "已上传 · 重拍";
+          pending = null;
+          notice(id + " · 电脑已保存，可继续下一点位", "saved");
+          latest = ticket;
+          if (r.vision) follow(ticket, id, chosen.label, r);
+        } catch (e) {
+          notice(e.message, "error");
+          $("retry").hidden = false;
+        } finally {
+          lock(false);
+        }
+      }
+      const newTicket = () =>
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+          n.toString(16).padStart(2, "0"),
+        ).join("");
+      $("camera").onchange = $("album").onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file || busy || !chosen) return;
+        e.target.value = "";
+        latest = null;
+        pending = null;
+        $("retry").hidden = true;
+        $("thumb").hidden = true;
+        lock(true);
+        notice("正在处理照片…");
+        try {
+          const photo = await jpeg(file);
+          pending = {
+            ticket: newTicket(),
+            id: chosen.id,
+            user: $("operator").value.trim(),
+            photo,
+          };
+          $("thumb").src = photo;
+          $("thumb").hidden = false;
+        } catch (e) {
+          notice(e.message, "error");
+        } finally {
+          lock(false);
+        }
+        await upload();
+      };
+      $("retry").onclick = upload;
+      init().catch((e) => {
+        $("project").textContent = "连接未成功";
+        notice(e.message, "error");
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,2750 @@
+<!doctype html>
+<html lang="zh-CN" data-tool="27">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;connect-src 'none';form-action 'none';base-uri 'none';object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜂鸟创意 · 报价复核台</title>
+<style>:root {
+  --ink: #182f40;
+  --muted: #617480;
+  --line: #e0e7eb;
+  --accent: #00796d;
+  --mint: #e5f6f1;
+  --red: #b33e1a;
+  --pale: #fff2ea;
+  --back: #f1f5f7;
+  font:
+    14px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft Yahei",
+    sans-serif;
+  color: var(--ink);
+  background: var(--back);
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  padding: 7px 11px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 550;
+  justify-content: center;
+  white-space: nowrap;
+}
+button:hover,
+.accent {
+  background: var(--mint);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary {
+  background: var(--accent);
+  color: white;
+  padding: 9px 18px;
+  box-shadow: 0 2px 3px #193e3d18;
+}
+.primary:hover {
+  background: #005d56;
+  color: white;
+}
+.border {
+  border-color: #cdd9df;
+  margin-left: 8px;
+}
+.ico {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+[hidden],
+#paper,
+#message:empty,
+#baseError:empty {
+  display: none !important;
+}
+.wrap {
+  max-width: 1600px;
+  margin: auto;
+  padding: 0 clamp(18px, 2.5vw, 44px);
+}
+.row,
+.brand,
+nav,
+.tools,
+.label,
+h1,
+#tax,
+#totals,
+.refinfo span,
+.pair {
+  display: flex;
+  align-items: center;
+}
+.row {
+  justify-content: space-between;
+  gap: 10px;
+}
+nav,
+.tools {
+  gap: 8px;
+}
+header,
+.card {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+header > .wrap {
+  min-height: 64px;
+}
+.brand {
+  font-size: 19px;
+  font-weight: 700;
+  gap: 9px;
+}
+.brand span {
+  font-size: 16px;
+  font-weight: 550;
+  padding-left: 17px;
+  margin-left: 8px;
+  border-left: 1px solid #cbd6db;
+}
+.heading {
+  padding: 23px 0 19px;
+}
+.label {
+  color: var(--accent);
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.label svg,
+.privacy svg {
+  width: 14px;
+  height: 14px;
+}
+h1 {
+  font-size: 26px;
+  letter-spacing: 0.3px;
+  gap: 6px;
+}
+#name {
+  overflow-wrap: anywhere;
+}
+h1 button {
+  color: var(--muted);
+  padding: 6px;
+}
+#tax {
+  gap: 9px;
+  padding-right: 18px;
+  margin-right: 2px;
+  border-right: 1px solid #cbd6db;
+  white-space: nowrap;
+}
+#tax span {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid #cdd9df;
+  border-radius: 7px;
+  padding: 2px 10px 2px 3px;
+}
+#tax input {
+  width: 58px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 3px;
+}
+#layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(288px, 23vw, 340px);
+  gap: 18px;
+  align-items: start;
+}
+.card {
+  border-radius: 13px;
+  border: 1px solid #dbe5e9;
+  box-shadow: 0 2px 4px #20394504;
+  overflow: hidden;
+}
+.bar {
+  height: 54px;
+  padding: 0 18px;
+}
+.bar button {
+  font-size: 13px;
+}
+.tabs,
+.tabs button {
+  height: 100%;
+}
+.tabs {
+  gap: 24px;
+}
+.tabs button {
+  border-radius: 0;
+  border-width: 0 0 3px 0;
+  font-size: 15px;
+  padding: 3px 0 0;
+  color: var(--muted);
+  background: none;
+}
+.tabs button.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.tabs small {
+  border-radius: 5px;
+  padding: 0 7px;
+  line-height: 20px;
+  background: var(--mint);
+  color: var(--accent);
+}
+.scroll {
+  max-height: max(313px, calc(100vh - 441px));
+  overflow: auto;
+  scrollbar-width: thin;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.quote {
+  min-width: 818px;
+}
+th,
+td {
+  text-align: right;
+  padding: 0 6px;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #213d4c;
+  color: #f1f6f7;
+  font-size: 12px;
+  font-weight: 500;
+  height: 36px;
+  z-index: 1;
+}
+td {
+  height: 55px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.quote th:nth-child(-n + 2),
+.quote td:nth-child(-n + 2) {
+  text-align: left;
+}
+.quote :is(td, th):first-child {
+  padding-left: 13px;
+}
+.quote :is(td, th):nth-child(3),
+.quote :is(td, th):last-child {
+  text-align: center;
+}
+.quote th:nth-child(n + 4):nth-child(-n + 6),
+.quote th:nth-child(8) {
+  padding-right: 10px;
+}
+.quote td:first-child input {
+  color: var(--muted);
+  font-weight: 600;
+}
+tbody tr:hover {
+  background: #f6fafb;
+}
+td input,
+td select {
+  width: 100%;
+  text-align: inherit;
+  padding: 4px 3px;
+  line-height: 20px;
+}
+td select {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 13px;
+}
+input:disabled {
+  color: #b2bfc7;
+}
+input:not(:disabled):hover,
+select:hover {
+  background: white;
+  border-color: #c7d5dc;
+}
+input:focus,
+select:focus,
+.focus {
+  outline: 2px solid #2eac99;
+  outline-offset: -1px;
+  background: #eefff9;
+}
+.mat,
+.fixed,
+.cost,
+.area {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mat {
+  padding-left: 4px;
+  line-height: 21px;
+  font-weight: 600;
+}
+.pair {
+  gap: 2px;
+}
+.pair input {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 0 3px;
+  line-height: 16px;
+}
+.pair input:first-child {
+  width: 38%;
+}
+.area b {
+  font-weight: 500;
+}
+.area small {
+  font-size: 11px;
+  display: block;
+}
+.cost {
+  font-weight: 650;
+}
+.actions {
+  white-space: nowrap;
+  padding: 0 2px;
+}
+.actions button,
+.ref td button {
+  color: #657b8a;
+  padding: 6px 5px;
+}
+.actions svg,
+.ref td svg {
+  width: 15px;
+  height: 15px;
+}
+[data-act="del"]:hover,
+[data-act="drop"]:hover {
+  color: var(--red);
+  background: var(--pale);
+}
+.hint,
+.refinfo {
+  min-height: 40px;
+  background: #f8fafb;
+  padding: 6px 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.hint b {
+  color: var(--ink);
+}
+.original {
+  margin-top: 14px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 1fr 1.32fr 2.3fr;
+  align-items: center;
+  gap: 20px;
+}
+h2 {
+  font-size: 16px;
+}
+h3 {
+  font-size: 15px;
+}
+p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.original label {
+  font-size: 12px;
+  font-weight: 550;
+}
+.original label > span {
+  float: right;
+  font-weight: 400;
+  color: var(--muted);
+}
+.original b {
+  color: var(--accent);
+}
+.original input,
+#agreed {
+  border: 1px solid #cfdbe0;
+  padding: 7px 9px;
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 400;
+  font-size: 14px;
+}
+input::placeholder {
+  color: #85949e;
+}
+#agreed {
+  width: 74px;
+  background: white;
+  margin: 0;
+}
+.err,
+.duplicate {
+  background: var(--pale) !important;
+}
+.err {
+  color: var(--red) !important;
+  border: 1px solid #ea977b !important;
+}
+.duplicate td:first-child {
+  box-shadow: inset 3px 0 #dc7044;
+}
+.duplicate [data-act="dup"] {
+  color: var(--red);
+}
+aside .bar {
+  border-bottom: 1px solid var(--line);
+}
+#badge,
+em {
+  font-size: 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 22px;
+  padding: 1px 8px;
+}
+.ok,
+.success > div,
+li svg {
+  background: var(--mint);
+  color: var(--accent);
+}
+.warn,
+em {
+  background: var(--pale);
+  color: var(--red);
+}
+.success {
+  text-align: center;
+  padding: 22px 0 20px;
+  margin: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.success > div {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  margin: 0 auto 9px;
+}
+.success svg {
+  width: 31px;
+  height: 31px;
+  stroke-width: 1.55;
+}
+.success h2 {
+  font-size: 19px;
+}
+ul {
+  list-style: none;
+  padding: 10px 22px 15px;
+}
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+}
+li svg {
+  border-radius: 50%;
+  padding: 3px;
+  width: 20px !important;
+  height: 20px !important;
+  stroke-width: 2.4 !important;
+  margin-top: 1px;
+}
+li.neutral svg {
+  color: #768896;
+  background: #eef2f5;
+}
+li p {
+  margin-top: 2px;
+}
+.issues {
+  overflow: auto;
+  max-height: max(350px, calc(100vh - 380px));
+  scrollbar-width: thin;
+}
+.issue {
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--line);
+}
+.issue .row {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.issue button {
+  font-size: 13px;
+  padding: 2px 0;
+}
+.issue [data-act="locate"] {
+  color: var(--ink);
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.issue [data-act="locate"]:hover {
+  color: var(--accent);
+  background: none;
+}
+.issue em {
+  flex-shrink: 0;
+  line-height: 20px;
+}
+.issue [data-act="fix"] {
+  color: var(--accent);
+  flex-shrink: 0;
+  padding: 3px 4px;
+}
+.issue strong {
+  color: var(--red);
+}
+.issue select {
+  border-color: var(--line);
+  background: white;
+}
+.issue p {
+  color: var(--accent);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.tip,
+.editing {
+  padding: 12px 17px;
+  line-height: 1.75;
+}
+.tip {
+  margin: 0;
+}
+.refinfo {
+  border-block: 1px solid var(--line);
+}
+.refinfo span {
+  gap: 6px;
+}
+.refs {
+  display: grid;
+  grid-template-columns: 1.11fr 1fr;
+}
+.ref {
+  padding: 12px;
+  min-width: 0;
+}
+.ref + .ref {
+  border-left: 1px solid var(--line);
+}
+.ref .row {
+  height: 36px;
+}
+.ref table {
+  font-size: 13px;
+  min-width: 362px;
+}
+.ref th,
+.ref td {
+  text-align: left;
+  padding: 0 3px;
+  height: 42px;
+}
+.ref th {
+  height: 30px;
+  background: #edf3f5;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ref:first-child th:nth-child(3),
+.ref:first-child th:nth-child(8) {
+  width: 15%;
+}
+.fixed {
+  display: block;
+}
+.ref button {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 3px;
+}
+.ref:has(input) table {
+  min-width: 470px;
+}
+.refs:has(input) {
+  grid-template-columns: 1fr;
+}
+.refs:has(input) .ref td {
+  height: 34px;
+}
+.ref input,
+.ref select {
+  border-color: var(--line);
+  padding: 2px;
+}
+#baseError {
+  padding: 12px 16px;
+  color: var(--red);
+  background: var(--pale);
+}
+.privacy {
+  margin: 14px 0;
+}
+main {
+  padding-bottom: 112px !important;
+}
+footer {
+  position: fixed;
+  inset: auto 0 0;
+  background: #112f3e;
+  color: white;
+  z-index: 5;
+}
+#totals {
+  min-height: 94px;
+  padding-block: 14px;
+  gap: clamp(20px, 4vw, 72px);
+  font-size: 20px;
+  font-weight: 550;
+}
+#totals span {
+  display: block;
+  font-size: 12px;
+  color: #b5cbd5;
+  font-weight: 400;
+  margin-bottom: 3px;
+}
+#totals .total {
+  color: #70e4cf;
+  font-size: 28px;
+  line-height: 1.3;
+}
+.upper {
+  flex: 1;
+  border-left: 1px solid #3a5865;
+  padding-left: 32px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+#totals > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #80e6d0;
+}
+#totals .attention {
+  color: #ffbb9d;
+}
+#message {
+  position: fixed;
+  bottom: 116px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #203c4a;
+  color: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+  z-index: 6;
+  box-shadow: 0 4px 20px #15374722;
+}
+.empty {
+  text-align: center;
+  padding: 24px;
+}
+@media (max-height: 810px) {
+  header > .wrap {
+    min-height: 54px;
+  }
+  .heading {
+    padding: 13px 0;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  .bar {
+    height: 48px;
+  }
+  td {
+    height: 47px;
+  }
+  .hint {
+    min-height: 34px;
+  }
+  .original {
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .success {
+    padding: 15px 0;
+  }
+  li {
+    padding: 8px 0;
+  }
+  .issue {
+    padding-block: 8px;
+  }
+  #totals {
+    min-height: 82px;
+    padding-block: 10px;
+  }
+  .scroll {
+    max-height: max(328px, calc(100vh - 404px));
+  }
+  .issues {
+    max-height: max(346px, calc(100vh - 373px));
+  }
+  .ref td {
+    height: 39px;
+  }
+}
+@media (max-width: 1190px) {
+  #layout {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    order: 0;
+  }
+  #totals {
+    gap: 22px;
+    font-size: 16px;
+  }
+  #totals .total {
+    font-size: 23px;
+  }
+  .upper {
+    font-size: 15px;
+    padding-left: 14px;
+  }
+}
+@media (max-width: 850px) {
+  header > .row,
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-block: 10px;
+  }
+  header nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  nav,
+  .tools {
+    gap: 2px;
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 9px 10px;
+  }
+  .tabs button {
+    padding-block: 8px;
+  }
+  #totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 4px 10px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  #totals .total {
+    font-size: 17px;
+  }
+  .upper {
+    grid-column: 1/3;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+  }
+  main {
+    padding-bottom: 175px !important;
+  }
+  .wrap {
+    padding-inline: 12px;
+  }
+  .original,
+  .refs {
+    grid-template-columns: 1fr;
+  }
+  .original {
+    gap: 12px;
+  }
+  .tools button,
+  header button {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+  #tax {
+    padding-right: 4px;
+    font-size: 12px;
+  }
+  #tax input {
+    width: 38px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand svg {
+    width: 32px;
+  }
+  .hint,
+  .refinfo {
+    flex-wrap: wrap;
+  }
+  .original p {
+    margin: 0;
+  }
+  #message {
+    bottom: 162px;
+  }
+}
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  :root {
+    background: white;
+    color: #172f3b;
+    font-size: 10pt;
+  }
+  #app {
+    display: none !important;
+  }
+  #paper {
+    display: block !important;
+  }
+  #paper h1 {
+    display: block;
+    font-size: 22pt;
+    margin-top: 10mm;
+    overflow-wrap: anywhere;
+  }
+  #paper p {
+    font-size: 10pt;
+    margin: 3mm 0;
+  }
+  #paper table {
+    font-size: 9pt;
+    margin: 8mm 0 0;
+    border-top: 2px solid #162f3d;
+  }
+  #paper th,
+  #paper td {
+    position: static;
+    background: white;
+    color: #172f3b;
+    height: auto;
+    padding: 3mm 1mm;
+    border-bottom: 1px solid #b8c8cf;
+    overflow-wrap: anywhere;
+    font-size: 9pt;
+  }
+  #paper :is(th, td):nth-child(-n + 2) {
+    text-align: left;
+  }
+  #paper th:nth-child(2) {
+    width: 24%;
+  }
+  #paper tr,
+  .paperEnd,
+  .sign {
+    break-inside: avoid;
+  }
+  .paperEnd {
+    margin: 6mm 0 10mm;
+    text-align: right;
+  }
+  .paperEnd h2 {
+    font-size: 18pt;
+    color: #00675e;
+  }
+  .paperEnd h3 {
+    font-size: 12pt;
+    margin-top: 3mm;
+  }
+  .sign {
+    padding-top: 10mm;
+    border-top: 1px solid #b8c8cf;
+    margin-top: 14mm;
+  }
+}
+/* Shared workbench visual system */
+@media screen {
+:root{--blue:#0a57f6;--ink:#141e30;--navy:#141e30;--text:#141e30;--accent:var(--blue);--green:var(--blue);--rule:#e3e8ef;--line:#e3e8ef;--sub:#67758a;--muted:#67758a;--back:#fff;--bg:#fff;--soft:#f5f8fc;--mint:#edf4ff;--pale:#edf4ff;--red:#be451c;--orange:#fff2ec;--pad:clamp(18px,2.1vw,42px);color:#141e30;background:#fff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{background:white}
+.shell,.wrap{padding-inline:var(--pad);max-width:none}
+button,input,select,textarea,button.flat{border-radius:7px;transition:color .15s,background .15s,border-color .15s}
+button,header button,#nav .flat{font-size:14px;gap:8px;font-weight:550}
+.ico{width:18px;height:18px}
+button:hover,header button:hover,.btn:hover,#nav button:hover{background:var(--soft);color:var(--blue)}
+button.primary,.btn.primary,header button.primary,#nav button.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:none}
+button.primary:hover,.btn.primary:hover,header button.primary:hover,#nav button.primary:hover{background:#0347d2;color:#fff}
+input:focus,select:focus,textarea:focus,.focus,button:focus-visible{outline:2px solid #78a6ff;outline-offset:1px;background:white}
+header{border-bottom:1px solid var(--rule);background:#fff}
+header>div.row{height:70px;min-height:70px;gap:14px}
+header nav,header #nav{gap:12px}
+header :is(nav,#nav)>button,#nav button:not(.flat){background:white;height:39px;padding:0 15px;border:1px solid #d7dfea;font-size:14px;font-weight:550;border-radius:7px;margin:0}
+header #nav .flat,header nav button[data-act="new"],header nav button[data-act="open"]{border-color:transparent;padding-inline:6px;color:#45556d}
+header .brand{font-size:24px;letter-spacing:1px;font-weight:730;gap:8px;line-height:1.3}
+.brand>svg,.brand>.fn-mark{width:34px;height:31px;display:block}
+header .brand>span{font-size:16px;color:#141e30;letter-spacing:0;font-weight:550;border-left:1px solid #d6dde7;padding-left:19px;margin-left:10px}
+header .brand .home-back{height:34px;min-height:34px;background:#f2f5fb;border:0;color:#506078;font-weight:500;padding:0 10px;font-size:14px;margin-right:6px;gap:6px}
+header .brand .home-back:hover{color:var(--blue);background:#edf4ff}
+.fn-tools-nav{display:flex;align-items:center;height:56px;gap:clamp(28px,4vw,84px);border-bottom:1px solid var(--rule);padding-inline:var(--pad)}
+.fn-tools-nav button{height:100%;min-height:0;position:relative;padding:0 4px;font-size:16px;font-weight:510;border:0;color:#3e4b61;background:white;border-radius:0;gap:10px}
+.fn-tools-nav .sel{color:var(--blue);font-weight:650}
+.fn-tools-nav .sel:after{content:'';position:absolute;width:100%;bottom:-1px;left:0;height:3px;border-radius:4px 4px 0 0;background:var(--blue)}
+.fn-tools-nav svg{width:20px;height:20px}
+.fn-tools-nav span{display:flex;margin-left:auto;align-items:center;color:var(--sub);font-size:13px;gap:7px}
+.fn-tools-nav span svg{width:16px;height:16px}
+h1,#app h1{font-size:22px;font-weight:680;line-height:1.28;letter-spacing:-.45px}
+h2{font-size:18px;font-weight:650;letter-spacing:-.2px}
+h3{font-size:16px}
+small,p,.sub,.privacy{font-size:13px;color:var(--sub)}
+.heading{padding-block:19px;min-height:77px}
+.heading>div:first-child{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.label,.eyebrow,.heading>div>p,.heading>div>p.eyebrow{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;background:#f0f3f8;border-radius:5px;color:#596b85;font-size:12px;font-weight:500;letter-spacing:0;margin:0;order:1}
+.eyebrow .ico,#origin .ico{width:13px;height:13px}
+header .brand .fn-mark{flex:none}
+.card{box-shadow:none;border-radius:10px}
+.tag,.ok,.warn,em{border-radius:5px;font-size:12px;font-weight:500}
+.tag:not(.warn,.wait),.ok,.original b{color:#008367;background:#e6f7f1}
+.tag.wait{background:#f0f3f8;color:#596b85}
+dialog{border-radius:15px;box-shadow:0 18px 70px #1223422b}
+dialog::backdrop{background:#1b31524d;backdrop-filter:blur(3px)}
+dialog .notice,.notice{color:#335381;background:#f2f6ff}
+#toast,#message{background:#18263f}
+#listing th,th,.ref th{background:#f4f7fb;color:#51617a;font-weight:500;font-size:13px;border-bottom:1px solid var(--rule);height:40px}
+table,.ref table{font-size:14px}
+td{border-bottom-color:var(--rule)}
+td button{font-size:13px}
+tbody tr:hover{background:#f7faff}
+#layout{grid-template-columns:minmax(0,1fr) clamp(316px,25.8vw,500px);gap:var(--pad)}
+.maincol{min-width:0}
+.sheet,aside.card,#listing,#proof{border:0;border-radius:0;overflow:visible}
+.sheet>.bar,.card aside .bar,aside.card>.bar,#proof>.row,.card#listing>.row{padding:0;min-height:53px;height:auto}
+aside.card,#proof{padding-left:var(--pad);border-left:1px solid var(--rule);min-height:max(490px,calc(100dvh - 300px))}
+aside .bar h2,#proof h2{display:flex;align-items:center;gap:8px}
+aside .bar h2:before,#proof h2:before{content:'';width:27px;height:25px;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 42 37' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%230253f5' d='M0 2l17 4 7 6-6 6zM19 20l6-7 6-4 11 3-11 .9-7 12-16 10z'/%3E%3Cpath fill='%233da2ff' d='M3 0l20 6 5 4-4 2zM20 21l4 4-16 10z'/%3E%3C/svg%3E") center/contain no-repeat}
+#tax span,.original input{border-color:#d4dfed}
+#tax input{font-size:15px;color:#084ac6}
+#tax{font-size:14px;border-color:var(--line)}
+.bar .tabs button{min-height:49px;font-size:15px}
+#options button{font-size:14px}
+#options .accent{background:white;border-color:#d7dfea;color:var(--ink)}
+.quote [data-k="price"]:not(.err),.ref input:not(:disabled){background:#f7faff;border:1px solid #ccdeff;color:#074ecc;border-radius:5px;padding:3px 6px}
+.quote [data-k="price"]:focus{background:white}
+.quote [data-k="point"]{font-size:13px}
+.mat{font-weight:550}
+.quote .cost{font-weight:550}
+.hint,.refinfo{background:#f4f7fb;color:#65758c;min-height:39px}
+.hint b{color:#1249ac;font-size:14px}
+.success{margin:0;padding:19px 0}
+.success>div{background:#edf4ff;color:#0a57f6}
+#report ul{padding:9px 0}
+#report li{padding:11px 0}
+#report li:not(.neutral) svg{color:#00856c;background:#e3f8f2}
+.issue{padding:11px 2px}
+.tip{padding-inline:2px}
+.issue p,.issue [data-act=fix]{color:#0a57f6}
+.original{border:1px solid var(--rule);background:white;border-radius:10px;margin-top:18px}
+.original label,.original p{font-size:13px}
+.privacy{margin-top:14px}
+#app footer:has(#totals){background:#f1f6ff;border-top:1px solid #d8e5f9;margin:0;color:#15233b}
+#totals{font-size:20px;min-height:87px;gap:4vw}
+#totals span{color:#64728b;font-size:13px}
+#totals .total{color:#0a50df;font-size:27px;font-weight:670}
+#totals .upper{border-left-color:#d8e2f1;font-size:17px}
+#totals>b{color:#008367}
+#totals .attention{color:var(--red)}
+#totals .draft{font-size:15px;color:var(--muted)}
+.metric,.metric:first-child,.metric:first-child:hover{color:#161f32;background:white;border:0;box-shadow:none;border-radius:0;padding:3px 22px 5px;min-height:84px;gap:9px}
+.metric:first-child{padding-left:0}
+.metric+.metric{border-left:1px solid var(--rule)}
+.metric span,.metric small,.metric:first-child small{color:#67758a}
+.metric span{font-size:14px}
+.metric strong{font-size:30px;letter-spacing:-.6px;font-weight:650}
+.metric .track{background:#e5edfa;height:5px}
+.metric .track i{background:#1a5df8}
+.metric:first-child strong{color:var(--blue)}
+.metric.done strong{color:#01866b}
+.metric.risk strong{color:#d65823}
+.metrics{padding:14px 0 18px;border-block:1px solid var(--rule);gap:4px}
+.toolbar .on{color:var(--blue);background:#edf4ff;font-weight:600}
+#toolbar{margin:16px 0}
+#search{border-radius:7px}
+.site{border:1px solid #dfe6f0;transition:border-color .16s,box-shadow .16s}
+.site:hover{border-color:#bfd3f6;box-shadow:0 2px 10px #173f8e08}
+.site .title{border:none;background:transparent}
+.site h3{font-weight:620}
+.site .code{background:#eef4ff;color:#1256d2;font-weight:600}
+.site .meta{font-size:13px}
+.site .foot .flat{color:#1453c4}
+.site figure{background:#f3f6fa;border-radius:7px}
+figure span{background:#111e33c7}
+.site .foot .primary{background:#0a57f6}
+#modal .reason:not(.warn){background:#f1f6ff}
+#modal .audit .soft{color:#0a57f6;background:#edf4ff}
+#app>.bar{background:white;color:#141e30;border-radius:0;margin:0 0 7px;border-block:1px solid var(--rule);padding:12px 0}
+#app>.bar>div{border-color:#e1e7ef;padding-inline:26px}
+#app>.bar>div:first-child{padding-left:0}
+#app>.bar>div.end{padding-right:0}
+#app>.bar small{color:var(--sub);font-size:13px}
+#app>.bar .end b,#result{color:var(--blue);font-weight:600}
+#station{gap:var(--pad);grid-template-columns:minmax(0,1.65fr) minmax(360px,1fr)}
+#listing .busy{background:transparent;height:3px;min-height:3px}
+#listing tr.selected{background:#edf4ff}
+#listing .selected td:first-child{box-shadow:inset 3px 0 var(--blue)}
+#listing td{font-size:14px}
+#listing td button{color:var(--blue);font-size:14px}
+#listing>.bottom{padding:10px 0}
+#listing .scroll{max-height:max(391px,calc(100dvh - 361px))}
+#listing .tag:not(.warn){color:#08725d;background:#e9f7f3}
+#listing .row .soft{color:#141e30;border-color:#d7dfea;background:white}
+#proof .specs{padding:11px 0}
+.board{border:1px solid #dfe6f0;border-radius:9px;background-color:#f4f7fb;background-image:radial-gradient(#dce4f0 .75px,transparent .75px);height:clamp(240px,33vh,410px)}
+.legend .bleed{border-color:#fb7549}
+#proof .specs .row{padding:5px 0}
+#proof .specs .row b{font-size:14px}
+#proof .specs .flex button{height:41px}
+@media(max-height:810px) and (min-width:851px){
+header>div.row{height:59px;min-height:59px}
+.fn-tools-nav{height:47px}
+.heading{min-height:65px;padding-block:12px}
+#layout .bar,.bar .tabs button{min-height:45px}
+.quote td{height:46px}.quote th{height:34px}
+.sheet .scroll{max-height:max(312px,calc(100vh - 452px))}
+.hint{min-height:33px}
+.original{padding:10px 13px;margin-top:12px}
+#totals{min-height:78px}
+#report li{padding-block:8px}
+aside.card{min-height:420px}
+.issue{padding-block:8px}
+.success{padding-block:14px}
+#proof .specs .row{padding-block:3px}
+#app>.bar{padding-block:8px}
+#listing td{padding-block:6px}
+#listing .scroll{max-height:max(350px,calc(100dvh - 332px))}
+}
+@media(max-width:1190px){#layout{grid-template-columns:1fr}aside.card{padding:0;border:0;min-height:auto}.success{padding-block:12px}}
+@media(max-width:1000px){#station{grid-template-columns:1fr}#proof{padding:0;border:0;min-height:auto}#listing .scroll{max-height:364px}}
+@media(max-width:850px){
+:root{--pad:14px;font-size:14px}
+header .brand{font-size:18px;letter-spacing:.2px;gap:5px}
+header .brand>span{font-size:14px;margin-left:4px;padding-left:10px;letter-spacing:0}
+header .brand>.fn-mark{width:27px;height:25px}
+header .brand .home-back{min-height:30px;height:30px;padding:4px 7px;font-size:0;gap:0;margin-right:2px}
+header>div.row{height:auto;min-height:56px;gap:6px}
+header :is(nav,#nav)>button,#nav button:not(.flat),header #nav .flat{font-size:13px;min-height:34px;height:34px;padding:0 8px;gap:5px}
+header #nav,header nav{gap:4px}
+header nav{flex-wrap:wrap}
+.fn-tools-nav{height:43px;gap:10px;justify-content:space-between}
+.fn-tools-nav button{font-size:14px;gap:6px}
+.fn-tools-nav span{display:none}
+.fn-tools-nav svg{width:16px;height:16px}
+#app h1,h1{font-size:20px}
+.heading{padding-block:16px;min-height:0}
+.heading>div:first-child{gap:6px}
+.metrics{padding:12px 0 15px;gap:0}
+.metric,.metric:first-child{align-items:center;justify-content:flex-start;gap:8px;min-height:61px;padding:0 6px}
+.metric:first-child{padding-left:1px;align-items:flex-start}
+.metric strong{font-size:23px}
+.metric span{font-size:12px}
+.metric .row{width:100%;gap:2px}
+.metric .track{height:4px}
+#toolbar{margin:12px 0}
+.site .foot button{height:40px}
+.site .meta{font-size:12px}
+.eyebrow,.heading>div>p.eyebrow,.heading>div>p,.label{font-size:11px}
+#app>.bar>div{padding:0 7px}
+#app>.bar small{font-size:12px}
+#totals{display:grid;gap:5px 12px;min-height:80px}
+#totals,#totals .upper{font-size:13px}
+#totals .total{font-size:17px}
+#totals span{font-size:11px}
+#app:has(#layout) header>div.row{flex-direction:column;align-items:flex-start}
+.original{gap:12px}
+}
+}
+@media print{.fn-tools-nav,.home-back{display:none!important}}
+@media screen {
+header #nav button.primary:not(.flat),header #nav button.primary:not(.flat):hover{background:#0a57f6;border-color:#0a57f6;color:#fff}
+header #nav button.primary:not(.flat):hover{background:#0347d2}
+:root[data-tool="29"] .heading>div>.eyebrow{display:none}
+:root[data-tool="29"] #listing td{padding-block:6px}
+:root[data-tool="29"] #listing tr:last-child td{border-bottom:1px solid var(--line)}
+:root[data-tool="29"] #proof .specs .row{padding-block:4px}
+:root[data-tool="29"] .legend .bleed{border-color:#ff7748}
+#modal .notice {background:#f2f6ff;color:#335381}
+#modal .foot .primary {color:white;background:#0a57f6}
+#layout .bar .tabs {height:52px}
+#layout .bar .tabs button {font-weight:550}
+#layout .bar .tabs .active {font-weight:650}
+#proof .board canvas{filter:drop-shadow(0 3px 5px #0a1a431a)}
+@media(max-width:760px){
+:root[data-tool="28"] .heading>div:first-child{flex-direction:column;align-items:flex-start;gap:4px}
+:root[data-tool="28"] .heading h1{font-size:19px}
+:root[data-tool="28"] .heading{padding-block:12px}
+:root[data-tool="28"] .heading button{font-size:13px}
+:root[data-tool="28"] header .brand>span{white-space:nowrap}
+#nav .flat:has(.desktop){display:inline-flex}
+#app .heading .tools{flex-wrap:wrap}
+}
+@media(max-width:380px){
+header .brand>span{display:none}
+header .brand{white-space:nowrap}
+.fn-tools-nav button{gap:3px;padding:0;font-size:13px}
+#toolbar button{padding-inline:6px}
+}
+}
+@media screen and (min-width:1191px) {
+:root[data-tool="27"]:has(.fn-tools-nav) .privacy{display:none}
+#layout{min-height:0}
+#listing .thumb{max-height:clamp(26px,4vh,38px)}
+:root[data-tool="29"] #listing td{padding-block:clamp(3px,calc(3vh - 20px),8px)}
+#listing .scroll{max-height:calc(100dvh - 352px)}
+#listing .num,#listing small{line-height:1.32}
+:root[data-tool="29"] #listing td small{margin-top:1px}
+:root[data-tool="29"] .board{height:clamp(220px,calc(100vh - 578px),420px);min-height:200px}
+:root[data-tool="29"]:not(:has(.fn-tools-nav)) .board{height:clamp(245px,calc(100vh - 540px),440px)}
+:root[data-tool="29"] #proof .specs .flex button{height:39px}
+#list:has(.site:nth-child(4):last-child) figure{height:clamp(106px,calc(50vh - 301px),180px);width:100%;aspect-ratio:auto}
+#list:has(.site:nth-child(4):last-child) .site{padding:14px}
+:root[data-tool="28"] .site .pair{margin-block:10px}
+:root[data-tool="28"] .metric{min-height:73px;gap:5px}
+:root[data-tool="28"] .metrics{padding-block:13px}
+}
+@media screen and (min-width:1191px) and (max-height:820px){
+:root[data-tool="29"] #listing .scroll{max-height:calc(100dvh - 316px)}
+:root[data-tool="29"] #listing td{padding-block:2px}
+:root[data-tool="29"] #listing th{padding-block:4px;height:31px}
+:root[data-tool="29"] #listing td b{font-size:13px}
+:root[data-tool="29"] #listing td small{font-size:11px}
+:root[data-tool="29"] .bar>div b{font-size:17px}
+:root[data-tool="29"] #proof .specs{padding-top:6px}
+:root[data-tool="29"] #proof .specs .row{padding-block:2px}
+:root[data-tool="29"] #proof .specs .flex{margin-top:8px}
+:root[data-tool="29"] .legend{padding:6px}
+:root[data-tool="29"] .board{height:clamp(186px,calc(100vh - 555px),256px);min-height:180px}
+:root[data-tool="28"] .metrics{padding-block:10px}
+:root[data-tool="28"] .metric{min-height:57px;gap:5px}
+:root[data-tool="28"] .metric strong{font-size:24px}
+:root[data-tool="28"] #toolbar{margin:9px 0}
+:root[data-tool="28"] #list .site .pair{margin-block:6px}
+:root[data-tool="28"] #list .site{padding:10px 14px}
+:root[data-tool="28"] .site .foot{margin-top:4px}
+:root[data-tool="28"] #list{gap:10px}
+:root[data-tool="28"] .site .foot button{min-height:33px;padding-block:4px}
+:root[data-tool="28"] #list:has(.site:nth-child(4):last-child) figure{height:clamp(85px,calc(50vh - 283px),130px)}
+#layout .bar .tabs{height:45px}
+}
+@media screen and (min-width:1191px) and (min-height:811px) and (max-height:891px){
+:root[data-tool="27"] .original{padding:12px;margin-top:12px}
+:root[data-tool="27"] .quote td{height:clamp(46px,calc((100vh - 541px)/6),54px)}
+:root[data-tool="27"] .sheet .scroll{max-height:calc(100vh - 469px)}
+}
+@media screen {
+ .inline header{position:static;background:#f7f9fc}
+ .inline header>div.row{min-height:50px;height:auto;padding-block:6px;justify-content:space-between}
+ .inline header .brand{display:flex;align-items:center;gap:6px;color:#6b7b93;font-size:13px;font-weight:500;letter-spacing:0}
+ .inline header .brand svg{width:16px;height:16px}
+ .inline header :is(nav,#nav)>button,.inline header #nav button:not(.flat){min-height:32px;height:32px;font-size:13px}
+ .inline .empty-panel{padding:clamp(42px,10vh,110px) 16px;display:grid;justify-items:center;align-content:center;gap:17px;text-align:center}
+ .inline .empty-panel>svg{width:56px;height:56px;stroke-width:1.2;color:#477fef;background:#edf4ff;border-radius:15px;padding:12px}
+ .inline .empty-panel h2{font-size:21px}
+ .inline .empty-panel p{max-width:480px;line-height:1.75;margin:0}
+ .inline .empty-panel .line{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+ .inline .empty-panel button{min-height:36px}
+ @media(max-width:680px){.inline header .brand{display:none}.inline header>div.row{justify-content:flex-end;min-height:46px}.inline header nav,.inline header #nav{gap:6px}.inline header :is(nav,#nav)>button{padding-inline:7px;min-width:0}}
+ }
+ [hidden]{display:none!important}</style>
+</head>
+<body>
+<div id="app">
+<header><div class="wrap row">
+<div class="brand"><svg viewBox="0 0 44 40" width="40" height="40" aria-hidden="true"><path fill="#047c71" d="M1 2 28 14 17 21Z"/><path fill="#3bbaa7" d="m4 13 13 9 -6 3Z"/><path fill="#023e48" d="m6 38 14-17 10-11 5 1 8-2-8 5-7 10Z"/><path fill="#44caba" d="m19 21 9 3-22 14Z"/></svg>蜂鸟创意<span>报价复核台</span></div>
+<nav><button data-act="new" data-icon="add">新建</button><button data-act="open" data-icon="open">导入</button><input hidden id="file" type="file" accept=".json"><button data-act="save" data-icon="save">保存复核</button><button class="border" data-act="print" data-icon="print">打印报价</button></nav>
+</div></header>
+<main class="wrap">
+<section class="heading row">
+<div><div class="label" id="origin"></div><h1><span id="name"></span><button data-icon="pen" data-act="rename" title="修改项目名"></button></h1></div>
+<div class="tools"><label id="tax">报价税率 <span><input id="rate" data-doc="rate" maxlength="16" inputmode="decimal" aria-label="报价税率">%</span></label>
+
+<button class="primary" data-act="check" data-icon="scan">全面核对</button></div>
+</section>
+<div id="layout">
+<div class="maincol">
+<article class="card sheet">
+<div class="row bar"><nav class="tabs"><button data-act="quote">报价明细 <small id="count"></small></button><button data-act="base" data-icon="book">核对基准</button></nav><div id="options" class="tools"></div></div>
+<div id="body"></div>
+</article>
+<article class="card original" id="original">
+<div><h3>原单金额核对</h3><p>选填，独立对照计算值</p></div>
+<label>原单填写金额（元）<span id="writtenMark"></span><input data-doc="written" id="written" maxlength="28" placeholder="输入小写金额" inputmode="decimal"></label>
+<label>原单大写<span id="wordsMark"></span><input data-doc="words" id="words" maxlength="160" placeholder="粘贴原单上的人民币大写"></label>
+</article>
+</div>
+<aside class="card"><div class="row bar"><h2>复核清单</h2><span id="badge" role="status"></span></div><div id="report"></div></aside>
+</div>
+<p class="privacy"><span data-icon="lock"></span> 数据仅在本页处理，关闭前请保存到本机。 <span id="note"></span></p>
+</main>
+<footer><div class="wrap" id="totals"></div></footer>
+<div id="message" role="status"></div>
+</div>
+<section id="paper"></section>
+<script id="seed" type="application/json">null</script>
+<script>"use strict";
+// All decimal operations use integer subunits. Lengths use 10^-4 m, prices use fen.
+const Quote = (() => {
+  const UNITS = [
+    "㎡",
+    "块",
+    "套",
+    "项",
+    "件",
+    "把",
+    "组",
+    "座",
+    "幅",
+    "人日",
+    "车次",
+    "辆",
+    "张",
+    "台",
+    "个",
+    "天",
+    "米",
+  ];
+  const cap = 99999999999999n,
+    scale = 10000n,
+    areaScale = scale * scale;
+  const str = (x) => String(x ?? "").trim();
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const round = (n, d) => (n + d / 2n) / d;
+  function integer(s, precision, max, allowZero = false) {
+    const t = str(s);
+    if (!/^\d{1,16}(?:\.\d+)?$/.test(t)) return null;
+    const [whole, frac = ""] = t.split(".");
+    if (frac.length > precision) return null;
+    const n = BigInt(whole + frac.padEnd(precision, "0"));
+    return n > max || (!allowZero && n === 0n) ? null : n;
+  }
+  const converters = {
+    price: (x) => integer(x, 2, cap, true),
+    qty: (x) => integer(x, 0, 999999n),
+    w: (x) => integer(x, 4, 100000000n),
+    h: (x) => integer(x, 4, 100000000n),
+    rate: (x) => integer(x, 4, 1000000n, true),
+  };
+  const signed = (x) => (x < 0n ? "-" : x > 0n ? "+" : "");
+  const abs = (x) => (x < 0n ? -x : x);
+  function money(n, comma = true) {
+    if (n == null) return "—";
+    let whole = String(abs(n) / 100n);
+    if (comma) whole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (
+      (n < 0n ? "−" : "") + whole + "." + String(abs(n) % 100n).padStart(2, "0")
+    );
+  }
+  function area(n) {
+    return n == null
+      ? "—"
+      : String(n / areaScale) +
+          "." +
+          String(n % areaScale)
+            .padStart(8, "0")
+            .replace(/(\d{2,}?)0+$/, "$1");
+  }
+  const digits = "零壹贰叁肆伍陆柒捌玖";
+  function yuan(cents) {
+    if (typeof cents !== "bigint" || cents < 0n || cents > cap)
+      throw RangeError("金额须在 0 至 999,999,999,999.99 元之间。");
+    let amount = cents / 100n,
+      text = "",
+      gap = false;
+    for (const [mult, unit] of [
+      [100000000n, "亿"],
+      [10000n, "万"],
+      [1n, ""],
+    ]) {
+      const group = Number((amount / mult) % 10000n);
+      if (!group) {
+        if (text) gap = true;
+        continue;
+      }
+      if (text && (gap || group < 1000)) text += "零";
+      gap = false;
+      let pending = false,
+        part = "";
+      for (let i = 3; i >= 0; i--) {
+        const digit = Math.floor(group / 10 ** i) % 10;
+        if (!digit) {
+          if (part) pending = true;
+          continue;
+        }
+        if (pending) part += "零";
+        pending = false;
+        part += digits[digit] + ["", "拾", "佰", "仟"][i];
+      }
+      text += part + unit;
+    }
+    text = (text || "零") + "元";
+    const j = Number((cents / 10n) % 10n),
+      f = Number(cents % 10n);
+    if (j) text += digits[j] + "角";
+    if (!j && f && amount) text += "零";
+    return text + (f ? digits[f] + "分" : "整");
+  }
+  function normalized(x) {
+    return str(x)
+      .replace(/\s/g, "")
+      .replace(/^人民币/, "")
+      .replace(/圆/g, "元")
+      .replace(/正$/, "整")
+      .replace(/([元角])整$/, "$1");
+  }
+  // Only report a numerical difference if the entered uppercase amount round-trips.
+  function readYuan(raw) {
+    const value = normalized(raw);
+    if (value.length > 72) return null;
+    const m = value.match(
+      /^(.+)元(?:([壹贰叁肆伍陆柒捌玖])角)?零?(?:([壹贰叁肆伍陆柒捌玖])分)?$/,
+    );
+    if (!m) return null;
+    let sum = 0n,
+      chunk = 0n,
+      n = 0n;
+    for (const c of m[1]) {
+      if (digits.includes(c)) n = BigInt(digits.indexOf(c));
+      else if ("拾佰仟".includes(c)) {
+        chunk += n * { 拾: 10n, 佰: 100n, 仟: 1000n }[c];
+        n = 0n;
+      } else if (c === "万" || c === "亿") {
+        sum += (chunk + n) * (c === "万" ? 10000n : 100000000n);
+        chunk = 0n;
+        n = 0n;
+      } else return null;
+    }
+    const cents =
+      (sum + chunk + n) * 100n +
+      BigInt(digits.indexOf(m[2] || "零") * 10 + digits.indexOf(m[3] || "零"));
+    return cents <= cap && normalized(yuan(cents)) === value ? cents : null;
+  }
+  const identity = (r) =>
+    JSON.stringify([str(r.point), str(r.sku), str(r.spec)]);
+  const fields = ["point", "sku", "spec", "unit", "w", "h", "qty", "price"];
+  const labels = {
+    point: "点位",
+    sku: "物料",
+    spec: "规格",
+    unit: "单位",
+    w: "宽度",
+    h: "高度",
+    qty: "数量",
+    price: "单价",
+    rate: "税率",
+    words: "大写",
+    written: "小写",
+  };
+  function errorsFor(row) {
+    const errors = {};
+    for (const k of ["point", "sku", "spec"])
+      if (!str(row[k])) errors[k] = "不能为空";
+    if (!UNITS.includes(row.unit)) errors.unit = "不支持此单位";
+    if (row.unit === "㎡") {
+      for (const k of ["w", "h"])
+        if (converters[k](row[k]) === null)
+          errors[k] = "须大于 0 且不超过 10,000 米，最多四位小数";
+    }
+    if (converters.qty(row.qty) === null)
+      errors.qty = "请输入 1 至 999999 的整数";
+    if (converters.price(row.price) === null)
+      errors.price = "请输入非负金额，最多两位小数";
+    return errors;
+  }
+  function line(r) {
+    const invalid = errorsFor(r);
+    const isArea = r.unit === "㎡";
+    const single =
+      isArea && !invalid.w && !invalid.h
+        ? converters.w(r.w) * converters.h(r.h)
+        : null;
+    const surface =
+      single !== null && !invalid.qty ? single * converters.qty(r.qty) : null;
+    let cents = null;
+    if (!Object.keys(invalid).length) {
+      const price = converters.price(r.price);
+      cents = isArea
+        ? round(surface * price, areaScale)
+        : converters.qty(r.qty) * price;
+      if (cents > cap) {
+        invalid.price = "行金额超出支持范围";
+        cents = null;
+      }
+    }
+    return { single, surface, cents, invalid };
+  }
+  function baseline(d) {
+    const problems = [],
+      catalog = new Map(),
+      required = new Map();
+    if (!d.needs.length) problems.push("缺少点位需求");
+    if (!d.rates.length) problems.push("缺少标准价");
+    if (
+      converters.rate(d.agreed) === null ||
+      (d.kind === "gross" && converters.rate(d.agreed) !== 0n)
+    )
+      problems.push("约定税率无效");
+    for (const [idx, m] of d.rates.entries()) {
+      if (
+        !str(m.sku) ||
+        !str(m.name) ||
+        !str(m.mat) ||
+        !UNITS.includes(m.unit) ||
+        converters.price(m.price) === null
+      )
+        problems.push("价格表第 " + (idx + 1) + " 行字段不完整或单价无效");
+      if (catalog.has(str(m.sku))) problems.push("价格表物料编号重复 " + m.sku);
+      catalog.set(str(m.sku), m);
+    }
+    for (const [idx, r] of d.needs.entries()) {
+      const key = identity(r),
+        m = catalog.get(str(r.sku));
+      if (required.has(key))
+        problems.push(
+          "点位、物料、规格重复 " + r.point + " / " + r.sku + " / " + r.spec,
+        );
+      if (!m) {
+        problems.push("需求第 " + (idx + 1) + " 行缺少物料标准价 " + r.sku);
+        continue;
+      }
+      if (r.unit !== m.unit) problems.push(r.point + " 需求单位与标准价冲突");
+      const { place, ...body } = r,
+        ref = { ...body, price: m.price };
+      const l = line(ref);
+      if (!str(place) || l.cents === null)
+        problems.push("需求第 " + (idx + 1) + " 行名称、规格、尺寸或数量无效");
+      required.set(key, ref);
+    }
+    return { problems, catalog, required };
+  }
+  function regenerate(d) {
+    const b = baseline(d);
+    if (b.problems.length) throw Error(b.problems[0]);
+    return {
+      ...d,
+      rows: clone([...b.required.values()]),
+      rate: d.agreed,
+      written: "",
+      words: "",
+    };
+  }
+  function audit(d) {
+    const base = baseline(d),
+      issues = [],
+      lines = d.rows.map(line),
+      groups = new Map();
+    const add = (kind, i, key, why, want, ref, delta) =>
+      issues.push({ kind, i, key, why, want, ref, delta });
+    const refBroken = base.problems.length > 0;
+    const missingRates=d.rates.filter(m=>!m.price).length;
+    if(missingRates)base.problems=[missingRates+" 项未提供含税单价，请在工作台「项目报价」中补齐或导入价格表"];
+    if (refBroken)
+      add("基准", -1, "base", base.problems.join("。") + "，待人工确认");
+    let net = 0n,
+      surface = 0n,
+      bad = 0;
+    for (const [i, r] of d.rows.entries()) {
+      const l = lines[i],
+        code = identity(r);
+      if (!groups.has(code)) groups.set(code, []);
+      groups.get(code).push(i);
+      if (l.cents === null) bad++;
+      else net += l.cents;
+      surface += l.surface ?? 0n;
+      const ref = base.required.get(code);
+      if (!refBroken && !ref) {
+        const reason = !base.catalog.has(str(r.sku))
+          ? "未知物料"
+          : d.needs.some((v) => str(v.point) === str(r.point))
+            ? "物料或规格未列入该点位"
+            : "多余点位";
+        const k =
+          Object.keys(l.invalid)[0] ||
+          (!base.catalog.has(str(r.sku))
+            ? "sku"
+            : reason === "多余点位"
+              ? "point"
+              : "spec");
+        add(
+          "清单外",
+          i,
+          k,
+          reason +
+            "，请核实或移除" +
+            (l.invalid[k] ? " · " + l.invalid[k] : ""),
+          null,
+          null,
+          l.cents,
+        );
+        continue;
+      }
+      for (const [k, why] of Object.entries(l.invalid)) {
+        if (
+          !refBroken &&
+          ref &&
+          ref.unit !== r.unit &&
+          (k === "w" || k === "h")
+        )
+          continue;
+        add("无效" + labels[k], i, k, why, ref?.[k], ref);
+      }
+      if (!ref || refBroken) continue;
+      for (const k of ["unit", "w", "h", "qty", "price"]) {
+        if (
+          l.invalid[k] ||
+          ((k === "w" || k === "h") && (ref.unit !== "㎡" || r.unit !== "㎡"))
+        )
+          continue;
+        if (
+          k === "unit"
+            ? ref[k] === r[k]
+            : converters[k](ref[k]) === converters[k](r[k])
+        )
+          continue;
+        const replacement =
+          k === "unit"
+            ? { unit: ref.unit, w: ref.w, h: ref.h }
+            : { [k]: ref[k] };
+        const fixed = line({ ...r, ...replacement }).cents;
+        add(
+          labels[k] + "差异",
+          i,
+          k,
+          str(r[k]) + " → " + str(ref[k]),
+          ref[k],
+          ref,
+          fixed != null && l.cents != null ? l.cents - fixed : null,
+        );
+      }
+    }
+    for (const [key, ids] of groups) {
+      if (ids.length < 2) continue;
+      const duplicate = ids.slice(1);
+      const diff = duplicate.every((i) => lines[i].cents !== null)
+        ? duplicate.reduce((s, i) => s + lines[i].cents, 0n)
+        : null;
+      add(
+        "重复报价",
+        ids[1],
+        "dup",
+        "共 " + ids.length + " 行，选择要保留的行",
+        ids[0],
+        base.required.get(key),
+        diff,
+      );
+      issues.at(-1).ids = ids;
+    }
+    if (!refBroken)
+      for (const [key, ref] of base.required) {
+        if (!groups.has(key))
+          add(
+            "漏报",
+            -1,
+            "missing",
+            "缺少 " + ref.qty + (ref.unit === "㎡" ? " 件" : ref.unit),
+            ref,
+            ref,
+            -line(ref).cents,
+          );
+      }
+    const pct = converters.rate(d.rate);
+    let tax = null,
+      total = null,
+      upper = "";
+    if (pct === null || (d.kind === "gross" && pct !== 0n))
+      add(
+        "无效税率",
+        -1,
+        "rate",
+        "请输入 0 至 100 的百分数，最多四位小数",
+        d.agreed,
+      );
+    else {
+      tax = round(net * pct, 1000000n);
+      if (net + tax > cap)
+        add("金额超限", -1, "amount", "合计超过 999,999,999,999.99 元，请拆分");
+      else if (d.rows.length && bad < d.rows.length) total = net + tax;
+      if (!refBroken && pct !== converters.rate(d.agreed))
+        add("税率差异", -1, "rate", d.rate + "% → " + d.agreed + "%", d.agreed);
+    }
+    if (!d.rows.length && !issues.length)
+      add("空报价", -1, "base", "请先建立点位和价格基准");
+    const complete = total !== null && !bad;
+    if (complete) {
+      upper = yuan(total);
+      if (str(d.written)) {
+        const raw = str(d.written).replace(/^[¥￥]\s*/, "");
+        const value = integer(
+          /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(raw)
+            ? raw.replaceAll(",", "")
+            : raw,
+          2,
+          cap,
+          true,
+        );
+        if (value !== total)
+          add(
+            "小写不一致",
+            -1,
+            "written",
+            value === null
+              ? "请输入原单总额，最多两位小数"
+              : "与计算值相差 ¥" + money(abs(value - total)),
+            money(total, false),
+          );
+      }
+      if (str(d.words) && normalized(d.words) !== normalized(upper)) {
+        const value = readYuan(d.words);
+        add(
+          "大写不一致",
+          -1,
+          "words",
+          value === null
+            ? "原文和计算结果不一致"
+            : "与计算值相差 ¥" + money(abs(value - total)),
+          upper,
+        );
+      }
+    }
+    return {
+      net,
+      tax,
+      total,
+      upper,
+      surface,
+      lines,
+      bad,
+      complete,
+      issues,
+      base,
+      ok: complete && !issues.length,
+    };
+  }
+  function correct(d, item, keep) {
+    const next = clone(d),
+      { i, key, want, ref } = item;
+    if (key === "missing") {
+      const order = d.needs.findIndex((r) => identity(r) === identity(ref));
+      const idx = d.rows.findIndex(
+        (r) => d.needs.findIndex((n) => identity(n) === identity(r)) > order,
+      );
+      next.rows.splice(idx < 0 ? next.rows.length : idx, 0, clone(ref));
+    } else if (key === "dup") {
+      if (!item.ids.includes(keep)) throw Error("请选择保留行");
+      next.rows = next.rows.filter(
+        (_, j) => !item.ids.includes(j) || keep === j,
+      );
+    } else if (i >= 0 && want === null) next.rows.splice(i, 1);
+    else if (want !== undefined) {
+      if (i >= 0) {
+        next.rows[i][key] = want;
+        if (key === "unit") Object.assign(next.rows[i], { w: ref.w, h: ref.h });
+      } else next[key] = want;
+    }
+    return next;
+  }
+  const exRows = {
+    needs: ["point", "place", "sku", "spec", "unit", "w", "h", "qty"],
+    rates: ["sku", "name", "mat", "unit", "price"],
+    rows: fields,
+  };
+  function restore(raw,allowPending=false) {
+    const input = JSON.parse(raw);
+    if (!input || input.version !== 1 || !["gross", "net"].includes(input.kind))
+      throw Error("请选择本工具保存的项目 JSON");
+    const take = (o, k) => {
+      if (typeof o?.[k] !== "string" || o[k].length > 160)
+        throw Error("项目字段错误 " + k);
+      return o[k];
+    };
+    const d = { version: 1, kind: input.kind, sample: input.sample === true };
+    for (const key of ["name", "agreed", "rate", "written", "words"])
+      d[key] = take(input, key);
+    if (!str(d.name)) throw Error("项目名不可为空");
+    for (const [kind, keys] of Object.entries(exRows)) {
+      if (!Array.isArray(input[kind]) || input[kind].length > 500)
+        throw Error("单表最多 500 行");
+      d[kind] = input[kind].map((r) =>
+        Object.fromEntries(keys.map((k) => [k, take(r, k)])),
+      );
+    }
+    const { problems } = baseline(d);
+    if (problems.length && !allowPending) throw Error(problems[0] + "，请先核实基准");
+    return d;
+  }
+  return {
+    regenerate,
+    baseline,
+    errorsFor,
+    line,
+    converters,
+    UNITS,
+    integer,
+    money,
+    area,
+    yuan,
+    readYuan,
+    normalized,
+    identity,
+    clone,
+    audit,
+    correct,
+    restore,
+    labels,
+    abs,
+    signed,
+  };
+})();
+if (typeof module !== "undefined") module.exports = Quote;
+
+</script>
+<script>"use strict";
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const {
+    regenerate,
+    baseline,
+    UNITS,
+    area,
+    money,
+    audit,
+    correct,
+    clone,
+    restore,
+    abs,
+    signed,
+    identity,
+  } = Quote;
+  const esc = (v) =>
+    String(v ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+  const paths = {
+    add: "M12 5v14M5 12h14",
+    open: "M3 17V5h7l2 3h9v3M3 19l3-8h16l-3 8z",
+    save: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    print: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1",
+    pen: "M4 15 16 3l5 5L9 20l-6 1zM13 6l5 5",
+    reset: "M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7",
+    scan: "M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M8 12l3 3 6-6",
+    book: "M4 4h16v16H4zM9 4v16m0-11h11m-11 5h11",
+    lock: "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3",
+    dup: "M8 8h12v13H8zM4 16V3h12",
+    del: "M4 6h16M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7",
+    undo: "M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2",
+    tick: "M4 12l5 5L20 6",
+    shield: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6",
+    arrow: "M5 12h14m-6-6 6 6-6 6",
+    find: "M12 2v4m8 6h2M2 12h2m8 6v4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12h.01",
+  };
+  const icon = (k) =>
+    '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+    paths[k] +
+    '"/></svg>';
+  document
+    .querySelectorAll("[data-icon]")
+    .forEach((el) =>
+      el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)),
+    );
+  const button = (act, t, k = "", extra = "") =>
+    '<button data-act="' +
+    act +
+    '" ' +
+    extra +
+    ">" +
+    (k ? icon(k) : "") +
+    t +
+    "</button>";
+  const blankQuote=()=>({version:1,kind:"gross",name:"新建报价",agreed:"0",rate:"0",written:"",words:"",sample:false,rates:[],needs:[],rows:[]});
+  let d = blankQuote(),
+    draft = null,
+    tab = "quote",
+    state,
+    undo = [],
+    dirty = false,
+    timer,
+    focusHistory = null;
+  const seed = $("#seed").textContent;
+  const examples=JSON.parse(seed)?.examples;
+  if(examples){
+    const control=document.createElement("select");
+    control.id="quoteExamples";
+    control.setAttribute("aria-label","第 27 题测试素材");
+    control.style.cssText="height:32px;border:1px solid #ccd9f3;color:#0a57f6;background:#fff;border-radius:7px;font-size:13px;width:auto;max-width:138px;padding:0 5px";
+    control.innerHTML='<option value="">27 题测试素材</option><option value="exercise">待复核报价（5 处）</option><option value="correct">正确报价</option><option value="original">恢复方案报价</option>';
+    $("header nav").prepend(control);
+    control.onchange=()=>{
+      const k=control.value;control.value="";
+      if(!k)return;
+      if(draft)return msg("请先保存或取消基准修改");
+      if(approve())setData(restore(k==="original"?seed:JSON.stringify(examples[k]),k==="original"));
+    };
+  }
+  if (seed.trim() !== "null")
+    try {
+      d = restore(seed,true);
+    } catch (error) {
+      alert("工作台数据未载入，请重新导入。" + error.message);
+    }
+  const msg = (s) => {
+    clearTimeout(timer);
+    $("#message").textContent = s;
+    timer = setTimeout(() => ($("#message").textContent = ""), 2300);
+  };
+  const saveState = () => {
+    undo.push(clone(d));
+    if (undo.length > 40) undo.shift();
+    dirty = true;
+    focusHistory = null;
+  };
+  const project = () => draft || d;
+  const gross = () => d.kind === "gross";
+  const fmt = (x) => (x == null ? "—" : "¥" + money(x));
+  const limit = (arr) => {
+    if (arr.length >= 500) throw Error("单表最多 500 行");
+  };
+  const single = (r, k, i, group = "rows", placeholder = "") => {
+    const disabled = (k === "w" || k === "h") && r.unit !== "㎡";
+    const val = disabled ? "" : r[k],
+      attrs =
+        'data-list="' +
+        group +
+        '" data-i="' +
+        i +
+        '" data-k="' +
+        k +
+        '" aria-label="第' +
+        (i + 1) +
+        "行" +
+        (Quote.labels[k] || k) +
+        '"';
+    if (group !== "rows" && !draft)
+      return (
+        '<span class="fixed" ' +
+        attrs +
+        ' title="' +
+        esc(val) +
+        '">' +
+        (esc(val) || "—") +
+        "</span>"
+      );
+    if (k === "unit")
+      return (
+        "<select " +
+        attrs +
+        ">" +
+        [...new Set([...UNITS, r.unit])]
+          .map(
+            (u) =>
+              "<option " +
+              (u === val ? "selected" : "") +
+              ' value="' +
+              esc(u) +
+              '">' +
+              esc(u || "请选择") +
+              "</option>",
+          )
+          .join("") +
+        "</select>"
+      );
+    return (
+      "<input " +
+      attrs +
+      ' maxlength="160" ' +
+      (Quote.converters[k] ? 'inputmode="decimal"' : "") +
+      " " +
+      (disabled ? "disabled" : "") +
+      ' value="' +
+      esc(val) +
+      '" placeholder="' +
+      esc(disabled ? "—" : placeholder) +
+      '" title="' +
+      esc(val) +
+      '">'
+    );
+  };
+  function grid() {
+    const oper = (act, title, i) =>
+      button(
+        act,
+        "",
+        act,
+        'data-row="' + i + '" aria-label="' + title + '" title="' + title + '"',
+      );
+    return (
+      '<div class="scroll"><table class="quote"><colgroup>' +
+      [9, 19, 7, 7, 7, 7, 10, 11, 14, 9]
+        .map((w) => '<col style="width:' + w + '%">')
+        .join("") +
+      "</colgroup><thead><tr>" +
+      [
+        "点位",
+        "物料 / 规格",
+        "单位",
+        "宽 m",
+        "高 m",
+        "数量",
+        "总面积 ㎡",
+        "单价 ¥",
+        gross() ? "含税金额 ¥" : "未税金额 ¥",
+        "操作",
+      ]
+        .map((s) => "<th>" + s + "</th>")
+        .join("") +
+      "</tr></thead><tbody>" +
+      d.rows
+        .map((r, i) => {
+          const f = (k) => single(r, k, i);
+          return (
+            '<tr data-line="' +
+            i +
+            '"><td>' +
+            f("point") +
+            '</td><td><div class="mat"></div><div class="pair">' +
+            f("sku") +
+            f("spec") +
+            "</div></td>" +
+            ["unit", "w", "h", "qty"]
+              .map((k) => "<td>" + f(k) + "</td>")
+              .join("") +
+            '<td class="area"></td><td>' +
+            f("price") +
+            '</td><td class="cost"></td><td class="actions">' +
+            oper("dup", "复制行", i) +
+            oper("del", "删除行", i) +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table>" +
+      (!d.rows.length
+        ? '<p class="empty">报价行已清空，可在右侧补回漏报项。</p>'
+        : "") +
+      '</div><div class="row hint"><span id="summary"></span><span>㎡ 按宽 × 高 × 数量计价，其他单位按数量计价</span></div>'
+    );
+  }
+  function references() {
+    const doc = project();
+    const section = (kind, title, keys, heads) =>
+      '<section class="ref"><div class="row"><h3>' +
+      title +
+      " <small>" +
+      doc[kind].length +
+      " 行</small></h3>" +
+      (draft ? button(kind, "新增", "add") : "") +
+      '</div><div class="scroll"><table><thead><tr>' +
+      heads.map((s) => "<th>" + s + "</th>").join("") +
+      (draft ? "<th></th>" : "") +
+      "</tr></thead><tbody>" +
+      doc[kind]
+        .map(
+          (r, i) =>
+            "<tr>" +
+            keys.map((k) => "<td>" + single(r, k, i, kind) + "</td>").join("") +
+            (draft
+              ? "<td>" +
+                button(
+                  "drop",
+                  "",
+                  "del",
+                  'data-group="' +
+                    kind +
+                    '" data-row="' +
+                    i +
+                    '" title="移除基准行"',
+                ) +
+                "</td>"
+              : "") +
+            "</tr>",
+        )
+        .join("") +
+      "</tbody></table></div></section>";
+    return (
+      '<div class="row refinfo"><span>' +
+      icon(draft ? "pen" : "lock") +
+      (draft
+        ? " 正在修改基准，保存后再复核"
+        : " 基准已锁定，编辑报价不影响以下数据") +
+      "</span><span>" +
+      (doc.kind === "gross"
+        ? "含税单价，不再加税"
+        : "约定税率 " +
+          (draft
+            ? '<input id="agreed" value="' +
+              esc(doc.agreed) +
+              '" maxlength="16">'
+            : esc(doc.agreed)) +
+          "%") +
+      '</span></div><div class="refs">' +
+      section(
+        "needs",
+        "点位需求",
+        ["point", "place", "sku", "spec", "unit", "w", "h", "qty"],
+        [
+          "点位",
+          "区域",
+          "物料编号",
+          "规格",
+          "单位",
+          "宽 m",
+          "高 m",
+          "应有数量",
+        ],
+      ) +
+      section(
+        "rates",
+        "标准价格",
+        ["sku", "name", "mat", "unit", "price"],
+        [
+          "编号",
+          "物料名称",
+          "材质",
+          "计价单位",
+          doc.kind === "gross" ? "含税单价 ¥" : "未税单价 ¥",
+        ],
+      ) +
+      '</div><div id="baseError"></div>'
+    );
+  }
+  function render() {
+    const doc = project();
+    const idle = !draft && !d.rows.length && !d.needs.length;
+    $("#layout").hidden=idle;
+    document.querySelector("footer").hidden=idle;
+    document.querySelector(".heading").hidden=idle;
+    let start=$("#empty-quote");
+    if(!start){
+      start=document.createElement("div");start.id="empty-quote";start.className="empty-panel";
+      start.innerHTML=icon("book")+"<h2>核对一份报价</h2><p>从已保存的报价文件开始，或新建点位清单和价格表。<br>从活动方案进入时，这里会同步当前项目的物料和数量。</p><div class=line>"+button("new","新建报价","add")+button("open","导入报价 JSON","open",'class="primary"')+"</div>";
+      document.querySelector("main").prepend(start);
+    }
+    start.hidden=!idle;
+    $("#origin").innerHTML =
+      icon("lock") + (doc.sample ? "虚构示例" : "本地项目") + " · 本地核算";
+    $("#name").textContent = doc.name;
+    $("#note").textContent = doc.sample ? "示例价格及税率仅用于演示。" : "";
+    $("#rate").value = d.rate;
+    const waitPrice=d.rates.some(r=>!r.price);
+    $("#tax").hidden = doc.kind === "gross";
+    $("#written").value = d.written;
+    $("#words").value = d.words;
+    $("#count").textContent = d.rows.length;
+    $("#original").hidden = tab !== "quote";
+    document
+      .querySelectorAll(".tabs button")
+      .forEach((el) => el.classList.toggle("active", el.dataset.act === tab));
+    document
+      .querySelectorAll("header button,.heading button,.tabs button,#rate")
+      .forEach((el) => (el.disabled = !!draft || (idle || waitPrice) && ["save","print","check"].includes(el.dataset.act)));
+    $("#options").innerHTML = draft
+      ? button("cancel", "取消") +
+        button("commit", "保存基准", "tick", 'class="primary"')
+      : tab === "quote"
+        ? button("undo", "撤销", "undo", undo.length ? "" : "disabled") +
+          button("add", "新增行", "add", 'class="accent"')
+        : button("edit", "编辑基准", "pen") +
+          button("regen", "按基准生成新报价", "arrow", 'class="accent"');
+    $("#body").innerHTML = tab === "quote" ? grid() : references();
+    refresh();
+  }
+  function refresh() {
+    state = audit(d);
+    const {
+      net,
+      tax,
+      total,
+      upper,
+      surface,
+      lines,
+      bad,
+      complete,
+      issues,
+      base,
+      ok,
+    } = state;
+    const waiting=!draft && d.rates.filter(r=>r.price==="").length;
+    const count = issues.length,
+      warning = !ok || !!draft;
+    if (tab === "quote") {
+      const btn = $("[data-act=undo]");
+      btn.disabled = !undo.length;
+      document.querySelectorAll("[data-line]").forEach((tr, i) => {
+        const r = d.rows[i],
+          l = lines[i],
+          m = base.catalog.get(r.sku.trim());
+        const mat = tr.querySelector(".mat");
+        mat.textContent = m?.name || "待匹配物料";
+        mat.title = [m?.name, m?.mat, r.spec].join(" · ");
+        const a = tr.querySelector(".area");
+        a.innerHTML =
+          l.surface === null
+            ? "—"
+            : "<b>" +
+              area(l.surface) +
+              "</b><small>单件 " +
+              area(l.single) +
+              "</small>";
+        const cost = tr.querySelector(".cost");
+        cost.textContent = money(l.cents);
+        cost.title = cost.textContent;
+        const hits = issues.filter((it) => it.i === i || it.ids?.includes(i));
+        tr.classList.toggle(
+          "duplicate",
+          hits.some((it) => it.ids),
+        );
+        tr.querySelectorAll("[data-k]").forEach((el) => {
+          const k = el.dataset.k;
+          el.classList.toggle(
+            "err",
+            !(waiting && k==="price" && r.price==="") && hits.some((it) => it.key === k),
+          );
+          el.title = r[k];
+        });
+      });
+      $("#summary").innerHTML =
+        "共 <b>" +
+        lines.length +
+        "</b> 行　总面积 <b>" +
+        area(surface) +
+        " ㎡</b>";
+    }
+    $("#rate").classList.toggle(
+      "err",
+      issues.some((it) => it.key === "rate"),
+    );
+    ["written", "words"].forEach((k) => {
+      const wrong = issues.some((it) => it.key === k);
+      $("#" + k).classList.toggle("err", wrong);
+      $("#" + k + "Mark").innerHTML = !d[k].trim()
+        ? "未录入"
+        : !complete
+          ? "待计算"
+          : wrong
+            ? "<em>不一致</em>"
+            : "<b>一致</b>";
+    });
+    $("#badge").className = warning ? "warn" : "ok";
+    $("#badge").textContent = draft ? "编辑中" : count + " 项异常";
+    $("#report").innerHTML = draft
+      ? '<div class="editing"><h3>先核实基准数据</h3><p>物料编号对应标准价格。点位、物料编号、规格共同标识一条需求。面积类的单位选 ㎡。</p><p>保存基准后，原有报价保留并重新核对。新项目会生成首份报价。</p></div>'
+      : count
+        ? '<div class="issues">' +
+          issues.map(issueView).join("") +
+          '</div><p class="tip">点击异常可定位。行差额按现值减参考值计算，漏报按负值、重复按多报金额显示。</p>'
+        : passed();
+    $("#totals").innerHTML = draft
+      ? '<div class="draft">正在编辑核对基准，保存后恢复核算</div>'
+      : "<div><span>" +
+        (gross() ? "含税单价小计" : "未税小计") +
+        "</span>" +
+        fmt(net) +
+        "</div><div><span>" +
+        (gross()
+          ? "已含税"
+          : "税额" + (tax != null ? " · " + esc(d.rate) + "%" : "")) +
+        "</span>" +
+        (gross() ? "不再加税" : fmt(tax)) +
+        '</div><div class="total"><span>' +
+        (bad
+          ? "暂计 · 已排除 " + bad + " 行"
+          : ok
+            ? "含税合计"
+            : "含税试算 · 待复核") +
+        "</span>" +
+        fmt(total) +
+        '</div><div class="upper"><span>人民币大写</span>' +
+        (upper || "待完整计算") +
+        '</div><b class="' +
+        (warning ? "attention" : "") +
+        '">' +
+        icon(warning ? "scan" : "tick") +
+        count +
+        " 项异常</b>";
+    if(waiting){
+      $("#badge").textContent=waiting+" 项待询价";
+      $("#report").innerHTML='<div class="editing"><h3>先补齐含税单价</h3><p>已同步当前方案的点位、规格和数量。另有 '+waiting+' 项没有价格，暂不计算总额。请在项目报价中导入价格表或填写含税单价，再开始复核。</p><button class="primary" id="fillPrices">前往项目报价</button></div>';
+      $("#fillPrices").onclick=()=>parent.postMessage({type:"fn-price-entry"},"*");
+      $("#totals").innerHTML='<div class="draft">含税合计与人民币大写待单价补齐后核算</div>';
+      document.querySelectorAll('[data-line] input,[data-line] select,[data-line] button,[data-act=check],[data-act=save],[data-act=print],[data-act=add]').forEach(el=>el.disabled=true);
+    }
+    $("#paper").innerHTML =
+      draft || !ok
+        ? "<h1>报价尚未完成复核</h1><p>请先修复问题并保存基准，再打印报价。</p>"
+        : paper();
+  }
+  function passed() {
+    const rows = [
+      ["点位与物料", d.needs.length + " 项需求齐全，无重复"],
+      ["尺寸与数量", "规格、单位与需求一致"],
+      [
+        "单价与税率",
+        gross()
+          ? "单价含税，无二次加税"
+          : "符合标准价和约定税率 " + esc(d.agreed) + "%",
+      ],
+      [
+        "大小写核对",
+        d.written.trim() && d.words.trim()
+          ? "原单两项与计算值一致"
+          : d.written.trim() || d.words.trim()
+            ? "一项一致，另一项未录入"
+            : "原单未录入，仅生成计算值",
+      ],
+    ];
+    return (
+      '<div class="success"><div>' +
+      icon("shield") +
+      "</div><h2>未发现差异</h2><p>报价明细与核对基准一致</p></div><ul>" +
+      rows
+        .map(
+          ([title, s], i) =>
+            '<li class="' +
+            (i === 3 && !(d.written.trim() && d.words.trim())
+              ? "neutral"
+              : "") +
+            '">' +
+            icon(
+              i === 3 && !(d.written.trim() && d.words.trim()) ? "pen" : "tick",
+            ) +
+            "<div><b>" +
+            title +
+            "</b><p>" +
+            s +
+            "</p></div></li>",
+        )
+        .join("") +
+      "</ul>"
+    );
+  }
+  function issueView(it, n) {
+    const r = d.rows[it.i] || it.ref;
+    const m = r && state.base.catalog.get(r.sku.trim());
+    const delta =
+      it.delta == null
+        ? ""
+        : "<strong>" +
+          signed(it.delta) +
+          "¥" +
+          money(abs(it.delta)) +
+          "</strong>";
+    const title = m?.name?.startsWith(r?.point+" · ") ? m.name :
+      [r?.point, m?.name || r?.sku].filter(Boolean).join(" · ");
+    const correctText =
+      it.key === "missing"
+        ? "补回"
+        : it.key === "dup"
+          ? "去重"
+          : it.want === null
+            ? "移除"
+            : "修正";
+    const action =
+      it.want === undefined
+        ? ""
+        : button("fix", correctText, "", 'data-id="' + n + '"');
+    const detail = it.ids
+      ? '<select data-keep="' +
+        n +
+        '" aria-label="选择保留的行">' +
+        it.ids
+          .map(
+            (j) =>
+              '<option value="' + j + '">保留第 ' + (j + 1) + " 行</option>",
+          )
+          .join("") +
+        "</select>"
+      : esc(it.why);
+    const right =
+      it.key === "words" || it.key === "written"
+        ? "<p>应为 " + esc(it.want) + "</p>"
+        : "";
+    return (
+      '<div class="issue" data-key="' +
+      it.key +
+      '"><div class="row">' +
+      button(
+        "locate",
+        "<em>" + it.kind + "</em> " + esc(title),
+        "",
+        'data-id="' + n + '" title="定位 ' + esc(title) + '"',
+      ) +
+      action +
+      '</div><div class="row"><span>' +
+      detail +
+      "</span>" +
+      delta +
+      "</div>" +
+      right +
+      "</div>"
+    );
+  }
+  document.addEventListener("change", (event) => {
+    const el = event.target;
+    if (!el.hasAttribute("data-keep")) return;
+    const rows = state.issues[el.dataset.keep].ids.filter(
+      (i) => i !== Number(el.value),
+    );
+    const delta = rows.every((i) => state.lines[i].cents != null)
+      ? rows.reduce((n, i) => n + state.lines[i].cents, 0n)
+      : null;
+    const output = el.closest(".issue").querySelector("strong");
+    if (output)
+      output.textContent =
+        delta === null ? "待核实" : signed(delta) + "¥" + money(abs(delta));
+  });
+  function paper() {
+    const { base, net, tax, total, lines, surface, upper } = state;
+    return (
+      '<div class="row"><b>' +
+      (d.sample ? "蜂鸟创意　/　虚构示例" : "活动执行") +
+      "</b><span>物料清单与报价单　·　人民币元</span></div><h1>" +
+      esc(d.name) +
+      "</h1><p>报价复核　0 项异常　｜　" +
+      lines.length +
+      " 行　｜　面积类合计 " +
+      area(surface) +
+      " ㎡　｜　" +
+      (gross() ? "单价含税，不再加税" : "单价未税，税率 " + esc(d.rate) + "%") +
+      "</p><table><thead><tr><th>点位</th><th>物料 / 材质 / 规格</th><th>尺寸 m</th><th>单位</th><th>数量</th><th>面积 ㎡</th><th>单价</th><th>金额</th></tr></thead><tbody>" +
+      d.rows
+        .map((r, i) => {
+          const m = base.catalog.get(r.sku.trim()),
+            l = lines[i];
+          return (
+            "<tr>" +
+            [
+              r.point,
+              m.name + " / " + m.mat + " / " + r.spec,
+              r.unit === "㎡" ? r.w + " × " + r.h : "—",
+              r.unit,
+              r.qty,
+              area(l.surface),
+              money(Quote.converters.price(r.price)),
+              money(l.cents),
+            ]
+              .map((x) => "<td>" + esc(x) + "</td>")
+              .join("") +
+            "</tr>"
+          );
+        })
+        .join("") +
+      '</tbody></table><div class="paperEnd"><p>' +
+      (gross() ? "已含税" : "未税小计 " + fmt(net) + "　　税额 " + fmt(tax)) +
+      "</p><h2>含税合计　" +
+      fmt(total) +
+      "</h2><h3>人民币大写　" +
+      upper +
+      "</h3><p>原单小写" +
+      (d.written.trim() ? "一致" : "未录入") +
+      "　·　原单大写" +
+      (d.words.trim() ? "一致" : "未录入") +
+      "</p></div><p>面积类按宽 × 高 × 数量 × 单价计算，其余按数量 × 单价计算。行金额四舍五入至分。" +
+      (gross() ? "" : "税额按未税合计计算并四舍五入至分。") +
+      '</p><div class="sign">经办人 __________________　　复核人 __________________　　日期 __________________</div>'
+    );
+  }
+  function locate(it) {
+    let target;
+    if (it.key === "base" || it.key === "missing") {
+      tab = "base";
+      render();
+      const i = it.ref
+        ? d.needs.findIndex((n) => identity(n) === identity(it.ref))
+        : 0;
+      target =
+        $('[data-list="needs"][data-i="' + i + '"]')?.closest("tr") ||
+        $("#body");
+    } else {
+      if (tab !== "quote") {
+        tab = "quote";
+        render();
+      }
+      target =
+        it.i >= 0
+          ? $(
+              '[data-line="' +
+                it.i +
+                '"] [data-k="' +
+                (it.ids ? "point" : it.key) +
+                '"]',
+            )
+          : $("#" + it.key) || $("#totals");
+    }
+    if (!target) return;
+    target.scrollIntoView({ block: "center", inline: "nearest" });
+    target.focus({ preventScroll: true });
+    target.select?.();
+    target.classList.add("focus");
+    setTimeout(() => target.classList.remove("focus"), 1800);
+  }
+  function setData(next) {
+    d = next;
+    draft = null;
+    tab = "quote";
+    dirty = false;
+    undo = [];
+    render();
+  }
+  function nextCode(rows, field, prefix) {
+    let i = 1;
+    while (rows.some((r) => r[field] === prefix + String(i).padStart(2, "0")))
+      i++;
+    return prefix + String(i).padStart(2, "0");
+  }
+  function addReference(kind) {
+    limit(draft[kind]);
+    const mat =
+      draft.rates.find((m) => !draft.needs.some((n) => n.sku === m.sku)) ||
+      draft.rates[0];
+    const unit = mat?.unit || "件";
+    draft[kind].push(
+      kind === "rates"
+        ? {
+            sku: nextCode(draft.rates, "sku", "M"),
+            name: "",
+            mat: "",
+            unit: "件",
+            price: "",
+          }
+        : {
+            point: nextCode(draft.needs, "point", "P"),
+            place: "",
+            sku: mat?.sku || "M01",
+            spec: "标准",
+            unit,
+            w: unit === "㎡" ? "1" : "",
+            h: unit === "㎡" ? "1" : "",
+            qty: "1",
+          },
+    );
+  }
+  let isNew = false;
+  function download() {
+    restore(JSON.stringify(d));
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download =
+      d.name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) + "-复核项目.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    dirty = false;
+    msg("已请求保存，请确认本机下载目录");
+  }
+  function approve() {
+    return !dirty || confirm("当前有未保存修改，确定放弃并继续？");
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    const { act, row, id, group } = b.dataset,
+      i = Number(row);
+    try {
+      const scroll = $(".scroll"),
+        pos = scroll?.scrollTop,
+        x = scroll?.scrollLeft;
+      if (act === "save") return download();
+      if (act === "open") return $("#file").click();
+      if (act === "print") {
+        if (!state.ok) return msg("仍有待核问题，修复后再打印");
+        window.print();
+        return;
+      }
+      if (act === "check") {
+        refresh();
+        return msg(
+          "已核对 " +
+            d.rows.length +
+            " 行，发现 " +
+            state.issues.length +
+            " 项异常",
+        );
+      }
+      if (act === "locate") return locate(state.issues[id]);
+      if (act === "new") {
+        if (!approve()) return;
+        const name = prompt(
+          "新项目名称（输入新项目的点位需求和标准价格后保存）",
+          "新活动",
+        );
+        if (!name?.trim()) return;
+        draft = {
+          ...blankQuote(),kind:"net",agreed:"",rate:"",
+          name: name.trim().slice(0, 160),
+          sample: false,
+          rates: [],
+          needs: [],
+          rows: [],
+        };
+        isNew = true;
+        addReference("rates");
+        addReference("needs");
+        tab = "base";
+      }
+      if (act === "rename") {
+        const name = prompt("项目名称", d.name);
+        if (!name?.trim() || name.trim() === d.name) return;
+        saveState();
+        d.name = name.trim().slice(0, 160);
+      }
+      if (act === "quote" || act === "base") tab = act;
+      if (act === "edit") {
+        draft = clone(d);
+        isNew = false;
+      }
+      if (act === "cancel") {
+        draft = null;
+        isNew = false;
+      }
+      if (act === "commit") {
+        const problems = baseline(draft).problems;
+        if (problems.length) {
+          $("#baseError").textContent = problems[0];
+          return;
+        }
+        if (isNew) {
+          setData(regenerate(draft));
+          isNew = false;
+          dirty = true;
+          return;
+        }
+        saveState();
+        d = draft;
+        draft = null;
+        tab = "quote";
+        msg("基准已存入项目，待核报价未改动");
+      }
+      if (act === "regen") {
+        if (!confirm("用当前基准覆盖报价并清空原单手填金额？可以撤销。"))
+          return;
+        const next = regenerate(d);
+        saveState();
+        d = next;
+        tab = "quote";
+      }
+      if (act === "drop") draft[group].splice(i, 1);
+      if (["needs", "rates"].includes(act)) addReference(act);
+      if (act === "undo" && undo.length) {
+        d = undo.pop();
+        dirty = true;
+      }
+      if (act === "dup") {
+        limit(d.rows);
+        saveState();
+        d.rows.splice(i + 1, 0, clone(d.rows[i]));
+      }
+      if (act === "del") {
+        saveState();
+        d.rows.splice(i, 1);
+      }
+      if (act === "add") {
+        limit(d.rows);
+        saveState();
+        const ref = state.issues.find((it) => it.key === "missing")?.ref;
+        d.rows.push(
+          ref
+            ? clone(ref)
+            : {
+                point: nextCode(d.needs.concat(d.rows), "point", "P"),
+                sku: "",
+                spec: "标准",
+                unit: "件",
+                w: "",
+                h: "",
+                qty: "1",
+                price: "",
+              },
+        );
+      }
+      if (act === "fix") {
+        const it = state.issues[id];
+        if (it.key === "missing") limit(d.rows);
+        if (
+          ["words", "written"].includes(it.key) &&
+          !confirm("确认将原单输入改为 " + it.want + "？")
+        )
+          return;
+        const next = correct(
+          d,
+          it,
+          Number($('[data-keep="' + id + '"]')?.value),
+        );
+        saveState();
+        d = next;
+        tab = "quote";
+      }
+      render();
+      const sc = $(".scroll");
+      if (sc && pos != null && ["dup", "del", "undo", "fix"].includes(act)) {
+        sc.scrollTop = pos;
+        sc.scrollLeft = x;
+      }
+      if (act === "add")
+        $('[data-line="' + (d.rows.length - 1) + '"] input').focus();
+      if (["needs", "rates"].includes(act))
+        $(
+          '[data-list="' + act + '"][data-i="' + (draft[act].length - 1) + '"]',
+        ).focus();
+    } catch (error) {
+      msg(error.message);
+    }
+  });
+  document.addEventListener("focusin", () => {
+    focusHistory = null;
+  });
+  document.addEventListener("input", (e) => {
+    const el = e.target,
+      { list, k, i, doc } = el.dataset;
+    if (el.id === "agreed") {
+      draft.agreed = el.value;
+      $("#baseError").textContent = "";
+      return;
+    }
+    if (!list && !doc) return;
+    if (!draft && focusHistory !== el) {
+      saveState();
+      focusHistory = el;
+    }
+    if (doc) d[doc] = el.value;
+    else {
+      const row = project()[list][i];
+      row[k] = el.value;
+      if (k === "unit" && list !== "rates") {
+        for (const field of ["w", "h"]) {
+          const input = el
+            .closest("tr")
+            .querySelector('[data-k="' + field + '"]');
+          input.disabled = row.unit !== "㎡";
+          input.value = input.disabled ? "" : row[field];
+          input.placeholder = input.disabled ? "—" : "";
+        }
+      }
+    }
+    if (!draft) refresh();
+    else $("#baseError").textContent = "";
+  });
+  $("#file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 5 * 1024 * 1024) throw Error("文件不得超过 5 MB");
+      const next = restore(await file.text());
+      if(next.sample!==!!JSON.parse(seed)?.sample) throw Error("模拟报价与正式项目分别处理，请切换至对应项目。");
+      if (!draft && approve()) {
+        setData(next);
+        msg("本地项目已导入");
+      }
+    } catch (error) {
+      msg(
+        "导入失败 · " +
+          (error instanceof SyntaxError
+            ? "请选择有效的项目 JSON"
+            : error.message),
+      );
+    }
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty || draft) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+  });
+  render();
+})();
+
+</script>
+<script>
+ // Inside the workbench the parent owns navigation and the project switcher.
+ if (parent!==self && window.name.startsWith("fn-inline-")){
+   document.documentElement.classList.add("inline");
+   const brand=document.querySelector("header .brand");
+   brand.textContent="本机处理";
+   brand.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>');
+ }
+ </script></body></html>

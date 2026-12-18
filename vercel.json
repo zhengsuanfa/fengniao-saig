@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build:deploy",
+  "outputDirectory": "dist",
+  "functions": { "api/saig.js": { "maxDuration": 300 } }
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/intro/flight.css" />
+    <title>蜂鸟创意 · 活动布置工作台</title>
+  </head>
+  <body style="margin: 0">
+    <div
+      id="fn-flight"
+      role="dialog"
+      aria-modal="true"
+      aria-label="蜂鸟创意启动动画"
+    >
+      <button
+        type="button"
+        class="fn-skip"
+        aria-label="跳过启动动画"
+        title="跳过启动动画 (Esc)"
+      >
+        跳过
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <path d="M2 3l5 5-5 5M9 3l5 5-5 5" />
+        </svg>
+      </button>
+      <svg class="fn-fallback" viewBox="0 0 42 37" aria-hidden="true">
+        <path
+          fill="#298bff"
+          d="M0 2l17 4 7 6-6 6zM19 20l6-7 6-4 11 3-11 .9-7 12-16 10z"
+        />
+        <path fill="#7dfaff" d="M3 0l20 6 5 4-4 2zM20 21l4 4-16 10z" />
+        <circle cx="30" cy="11.5" r=".95" fill="white" />
+      </svg>
+      <div class="fn-name">
+        <strong>蜂鸟创意</strong><span>HUMMINGBIRD</span>
+      </div>
+      <div class="fn-status" role="status">
+        <div class="fn-rail" aria-hidden="true"><b></b></div>
+        <span>正在进入工作台</span>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

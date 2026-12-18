@@ -1,0 +1,191 @@
+#fn-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 58% 51% at 50% 40%,
+      #092550 0%,
+      #051331 44%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 49% 40% at 83% 40%, #150935, transparent), #020611;
+  color: white;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+  isolation: isolate;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+}
+#fn-flight[hidden] {
+  display: none;
+}
+html:has(#fn-flight:not([hidden])) {
+  overflow: hidden;
+}
+#fn-flight .fn-skip:focus-visible {
+  outline: 2px solid #88edff;
+  outline-offset: 4px;
+}
+#fn-flight canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+#fn-flight .fn-skip {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 26px);
+  right: max(3vw, 22px);
+  z-index: 2;
+  color: #c3d6f1;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 0 15px;
+  height: 36px;
+  border: 1px solid #9dd5ff36;
+  border-radius: 22px;
+  background: #15234030;
+}
+#fn-flight .fn-skip:hover {
+  color: white;
+  background: #3962aa42;
+  border-color: #b7f9ff85;
+}
+.fn-skip svg {
+  height: 13px;
+  width: 13px;
+}
+.fn-name {
+  position: absolute;
+  top: 65.7%;
+  width: 100%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.fn-name strong {
+  display: block;
+  font-size: clamp(28px, min(5.25vh, 7.9vw), 70px);
+  font-weight: 600;
+  letter-spacing: 0.305em;
+  text-indent: 0.305em;
+  line-height: 1.22;
+  color: #f6fbff;
+  text-shadow:
+    0 0 22px #76d6ff52,
+    0 3px 33px #0e71ff58;
+}
+.fn-name span {
+  font-size: clamp(9px, 1.16vh, 15px);
+  line-height: 1;
+  letter-spacing: 0.48em;
+  text-indent: 0.48em;
+  color: #94c8ee;
+  display: block;
+  margin-top: clamp(9px, 1.72vh, 23px);
+  font-family: Arial, sans-serif;
+  font-weight: 500;
+}
+.fn-status {
+  position: absolute;
+  bottom: 9.4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(230px, 57vw);
+  color: #a3b4d2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.fn-status > span {
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+}
+.fn-rail {
+  height: 2px;
+  width: 100%;
+  border-radius: 4px;
+  background: #6283b842;
+}
+.fn-rail b {
+  position: relative;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #5b4cfb, #2689ff, #68f9ff);
+  box-shadow: 0 0 12px #208fffbb;
+}
+.fn-rail b:after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(50%, -50%);
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ecffff;
+  box-shadow: 0 0 10px 2px #48e3ff;
+}
+.fn-fallback {
+  position: absolute;
+  width: clamp(110px, 21vw, 230px);
+  left: 50%;
+  top: 39%;
+  filter: drop-shadow(0 0 24px #147bff66);
+  transform: translate(-50%, -50%);
+  display: none;
+}
+#fn-flight.no-gpu .fn-fallback {
+  display: block;
+}
+@media (max-height: 540px) {
+  .fn-status {
+    bottom: 5%;
+    gap: 9px;
+  }
+  .fn-status > span {
+    font-size: 10px;
+  }
+  .fn-name strong {
+    font-size: 5.5vh;
+  }
+  .fn-name span {
+    margin-top: 1.7vh;
+    font-size: 8px;
+  }
+  .fn-fallback {
+    width: 24vh;
+  }
+  #fn-flight .fn-skip {
+    top: 12px;
+    right: 14px;
+  }
+}
+@media (max-aspect-ratio: 2/3) {
+  .fn-name {
+    top: 60%;
+  }
+  .fn-status {
+    bottom: 12%;
+  }
+}
+@media print, (prefers-reduced-motion: reduce) {
+  #fn-flight {
+    display: none !important;
+  }
+}

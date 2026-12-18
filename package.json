@@ -1,0 +1,35 @@
+{
+  "name": "fengniao-saig-26",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/launch.mjs dev",
+    "build": "vite build && node scripts/check-dist.mjs",
+    "preview": "node scripts/launch.mjs",
+    "test": "node test.mjs && node --test tests/*.test.js",
+    "start": "npm run build && node scripts/launch.mjs",
+    "serve": "node scripts/launch.mjs",
+    "serve:offline": "node server/local.mjs --offline",
+    "build:deploy": "node scripts/preflight.mjs && npm run build",
+    "test:live": "node --env-file-if-exists=.env.local scripts/live.mjs",
+    "test:compat": "node scripts/launch.mjs compat",
+    "dev:offline": "vite --host 127.0.0.1"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "openai": "7.77.0",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sharp": "0.35.6",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.1",
+    "vite-plugin-singlefile": "^2.3.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
