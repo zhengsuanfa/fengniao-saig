@@ -1,5 +1,15 @@
 # 蜂鸟创意 · 活动工作台 / SAIG API 版
 
+## [产品短片 · 从一句需求到活动现场](https://github.com/zhengsuanfa/fengniao-saig/releases/tag/film-2026-12-18)
+
+<a href="https://github.com/zhengsuanfa/fengniao-saig/releases/tag/film-2026-12-18"><img src="docs/media/fengniao-film-cover.jpg" width="480" alt="蜂鸟工作台产品短片封面，点击进入下载页"></a>
+
+44 秒看完一场 216 人发布会的排座、报价复核、手机打卡和印刷出件。短片使用工作台实际界面与模拟数据，部分操作经剪辑加速。手机打卡为浏览器模拟，验收采用人工复核，布置效果和三维排座为示意。
+
+[1080p 视频](https://github.com/zhengsuanfa/fengniao-saig/releases/download/film-2026-12-18/fengniao-1080p60.mp4) · [4K 视频](https://github.com/zhengsuanfa/fengniao-saig/releases/download/film-2026-12-18/fengniao-4k60.mp4) · [封面原图](https://github.com/zhengsuanfa/fengniao-saig/releases/download/film-2026-12-18/fengniao-cover.jpg) · [完整短片包](https://github.com/zhengsuanfa/fengniao-saig/releases/download/film-2026-12-18/fengniao-film.zip)
+
+## 运行环境
+
 应用由 React、Vite、Node.js 和 OpenAI SDK 组成。迁移时复制整个项目目录，包含根目录的 api、server、src、scripts、tests、.env.example、package.json、package-lock.json、vite.config.js 和 vercel.json。只复制 HTML 或 dist 只会得到本地规划能力。请勿迁移或提交密钥。
 
 ## 评审入口
