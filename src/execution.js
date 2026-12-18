@@ -30,6 +30,8 @@ export function inspectionSeed(project, image = "", options = {}) {
     ref: individual?.[z.id] || "",
     footprint: [z.x, z.y, z.w, z.d],
   }));
+  const seatX = layout.chairs.map(([x]) => x);
+  const seatY = layout.chairs.map(([, y]) => y);
   points.push({
     id: "S",
     name: "观众席",
@@ -42,7 +44,15 @@ export function inspectionSeed(project, image = "", options = {}) {
       project.gap +
       " m",
     region: views.S || null,
-    footprint: [0, layout.first - 0.25, project.w, Math.max(0.5, rows)],
+    footprint: seatX.length
+      ? [
+          Math.min(...seatX) - 0.25,
+          Math.min(...seatY) - 0.25,
+          Math.max(...seatX) - Math.min(...seatX) + 0.5,
+          Math.max(...seatY) - Math.min(...seatY) + 0.5,
+        ]
+      : null,
+    seats: layout.chairs,
   });
   if (project.site?.robots)
     points.push({

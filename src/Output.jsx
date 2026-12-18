@@ -157,11 +157,8 @@ export const warning = (p) =>
       ? "示例尺寸。请复核树冠、地面、天气及备用方案。"
       : "示例尺寸。请复核卷帘门、净高、配电及进场时间。";
 export function csv(p, type) {
-  const { list, total, goods } = bill(p),
-    head =
-      type === "报价单"
-        ? ["项目", "规格", "数量", "单位", "含税单价（元）", "小计（元）"]
-        : type === "物料清单"
+  const { goods } = bill(p),
+    head = type === "物料清单"
           ? ["项目", "规格", "材质", "数量", "单位"]
           : [
               "对象",
@@ -171,21 +168,7 @@ export function csv(p, type) {
               "深 (m)",
               "高 (m)",
             ];
-  const rows =
-    type === "报价单"
-      ? [
-          ...list.map((v) => [
-            v.name,
-            v.spec+(v.suggested?"（建议用量，待核）":""),
-            v.q,
-            v.unit,
-            v.price ?? "",
-            v.cost == null ? "" : v.cost / 100,
-          ]),
-          ["预估合计", "", "", "", "", total == null ? "待询价" : total / 100],
-          ["范围说明", p.notes],
-        ]
-      : type === "物料清单"
+  const rows = type === "物料清单"
         ? goods.map((v) => [v.name, v.spec+(v.suggested?"（建议用量，待核）":""), v.mat, v.q, v.unit])
         : [
             ...plan(p).zones.map((z) => [

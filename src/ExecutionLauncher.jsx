@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import registration from "./assets/prism-reception.jpg";
 import wall from "./assets/prism-photowall.jpg";
 import { aiPhoto } from "./visual";
-import { quoteSeed } from "./quoteSeed.js";
+import { projectQuote } from "./quoteSeed.js";
+import { readRates } from "./rates.js";
 import { inspectionSeed, localTool } from "./execution.js";
 import { connectInspection } from "./inspectionBridge.js";
 import quote from "./quote27.html?raw";
@@ -10,6 +11,7 @@ import inspection from "./inspection28.html?raw";
 import print from "./print29.html?raw";
 import correct from "./samples/quote-correct.json";
 import exercise from "./samples/quote-review.json";
+import { exportQuote } from "./quoteWorkbook.js";
 
 async function inspectionProject(p) {
   if (!p) return null;
@@ -32,17 +34,7 @@ async function inspectionProject(p) {
 }
 
 const tools = {
-  27: [
-    "报价复核",
-    quote,
-    (p) => {
-      if (!p) return null;
-      const current = quoteSeed(p);
-      return current.sample
-        ? { ...current, examples: { correct, exercise } }
-        : current;
-    },
-  ],
+  27: ["报价与复核", quote, p => p && projectQuote(p)],
   28: ["现场验收", inspection, inspectionProject],
   29: [
     "印刷出件",
@@ -51,22 +43,10 @@ const tools = {
   ],
 };
 // Retain unsaved edits across tabs. Only invalidate the tool whose actual input changed.
-export function ExecutionWorkspace({ tool, project, projectId, openPrices }) {
+export function ExecutionWorkspace({ tool, project, projectId, openBudget, onQuote }) {
   const [sessions, setSessions] = useState([]);
-  useEffect(() => {
-    if (tool !== 27) return;
-    const receive = (e) => {
-      if (
-        e.data?.type === "fn-price-entry" &&
-        e.source ===
-          document.querySelector('iframe[name="fn-inline-27"]:not([hidden])')
-            ?.contentWindow
-      )
-        openPrices();
-    };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
-  }, [tool, openPrices]);
+  const activeScope = useRef();
+  activeScope.current = { projectId, notes: project?.notes };
   const key = tool ? projectId + "-" + tool : "";
   useEffect(() => {
     if (tool === 28) return connectInspection();
@@ -80,11 +60,16 @@ export function ExecutionWorkspace({ tool, project, projectId, openPrices }) {
       const version = JSON.stringify(seed);
       setSessions((all) => {
         const current = all.find((s) => s.key === key);
-        if (current?.version === version) return all;
-        const source = localTool(html, seed);
+        if (current?.live.version === version) return all;
+        let input = seed;
+        if (tool === 27 && seed) {
+          input = { ...seed.data, examples: undefined };
+          if (project.key !== "C") input.examples = { correct, exercise };
+        }
+        const source = localTool(html, input);
         return [
           ...all.filter((s) => s !== current),
-          { key, title, source, version },
+          { key, title, source, live: { version }, basis: seed?.basis, projectId, tool },
         ];
       });
     }
@@ -105,6 +90,21 @@ export function ExecutionWorkspace({ tool, project, projectId, openPrices }) {
           hidden={s.key !== key}
           srcDoc={s.source}
           referrerPolicy="no-referrer"
+          onLoad={s.tool !== 27 ? undefined : e => {
+            const quotePage = e.currentTarget.contentWindow.fnQuote;
+            if (!quotePage) return;
+            quotePage.connect({
+              exportQuote, readRates, openBudget,
+              scope: () => activeScope.current.projectId === s.projectId ? activeScope.current.notes : "",
+              change(data) {
+                if (!s.basis) return;
+                // Remember the echo before updating React, keeping focus, scroll
+                // and the quote's undo stack intact during live edits.
+                s.live.version = JSON.stringify({ basis: s.basis, data });
+                onQuote(s.projectId, data, s.basis);
+              },
+            });
+          }}
         />
       ))}
     </div>

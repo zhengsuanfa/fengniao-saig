@@ -178,14 +178,14 @@ function Result({ p, step, open, notes, issue, preview }) {
           )}
           {step >= 5 && (
             <Step
-              label={q.missing.length ? "项目报价 · 待补单价" : "活动报价 · 含税估算"}
+              label={q.missing.length ? "报价与复核 · 待补单价" : q.tax == null ? "报价与复核 · 待填税率" : "活动报价 · 含税估算"}
               Icon={Calculator}
               open={open && (() => open(4))}
             >
               <div className="fn-amount">
-                <strong>{money(q.total)}</strong>
+                <strong>{!q.missing.length && q.total == null ? "待确认税率" : money(q.total)}</strong>
                 <span>
-                  {q.missing.length ? q.missing.length+" 项待询价" : !p.budget
+                  {q.missing.length ? q.missing.length+" 项待询价" : q.tax == null ? "税率待确认" : !p.budget
                     ? "预算待定"
                     : q.balance < 0
                       ? "超出预算 " + money(-q.balance)
@@ -193,7 +193,7 @@ function Result({ p, step, open, notes, issue, preview }) {
                 </span>
               </div>
               <small>
-                {q.missing.length ? "打开项目报价，可导入含税价格表或逐项填写。客户自带物料不计租金。" : "按项目价格表逐项计算，含策划、运输及现场执行。"}
+                {q.missing.length ? "打开「报价与复核」，填写单价与税率。客户自带物料不计租金。" : "按项目价格表逐项计算，含策划、运输及现场执行。"}
               </small>
             </Step>
           )}

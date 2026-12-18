@@ -1,12 +1,13 @@
-// Local only. Prices are tax-inclusive yuan. Never interpret an empty cell as zero.
+// Local only. Match the unit price basis to the open quotation. Never interpret an empty cell as zero.
 export function rateTemplate(list) {
   return "\uFEFF物料编号,项目,单位,含税单价（元）\r\n" + list.filter(v=>!v.supplied)
     .map(v=>[v.id,v.name,v.unit,v.price??""].join(",")).join("\r\n");
 }
-export function readRates(text, list){
+export function readRates(text, list, kind = "gross"){
   const rows=text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(s=>s.trim())
     .map(row=>row.split(/[,\t]/).map(v=>v.trim().replace(/^"(.*)"$/, "$1")));
-  if(rows.shift()?.join(",")!=="物料编号,项目,单位,含税单价（元）") throw Error("请按本项目的价格表模板填写。");
+  const label = kind === "net" ? "未税" : "含税";
+  if(rows.shift()?.join(",")!=="物料编号,项目,单位,"+label+"单价（元）") throw Error("请选择与当前"+label+"单价口径一致的价格表。");
   const prices={};
   for(const [id,name,unit,value,...extra] of rows){
     const line=list.find(v=>v.id===id && !v.supplied);

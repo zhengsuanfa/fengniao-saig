@@ -1222,38 +1222,153 @@ header .brand{white-space:nowrap}
  .inline .empty-panel button{min-height:36px}
  @media(max-width:680px){.inline header .brand{display:none}.inline header>div.row{justify-content:flex-end;min-height:46px}.inline header nav,.inline header #nav{gap:6px}.inline header :is(nav,#nav)>button{padding-inline:7px;min-width:0}}
  }
+@media screen {
+  .resizer {position:absolute;inset:0 -4px 0 auto;display:block;cursor:col-resize;touch-action:none;width:9px;z-index:3;user-select:none}
+  .resizer:after {content:"";position:absolute;inset:26% 4px;background:#ced9eb;border-radius:3px}
+  .resizer:is(:hover,:focus-visible,:active):after {background:#1459f2;inset:4% 3px}
+  #resizeAudit {left:-6px;width:11px}
+  #resizeAudit:after {top:44%;bottom:auto;height:44px;left:3px;width:4px}
+  @media(max-width:850px){#resizeAudit{display:none}}
+  #progress {margin:4px 0 12px; padding:12px 14px; border-radius:9px; background:#f4f7fc; font-size:13px; color:#50617d}
+  #progress b {font-variant-numeric:tabular-nums; color:#174697}
+  #meter {display:block; appearance:none; width:100%; height:6px; margin-top:9px; border:0; border-radius:6px; background:#dfe8f7; overflow:hidden; accent-color:#135df2}
+  #meter::-webkit-progress-bar {background:#dfe8f7}
+  #meter::-webkit-progress-value {background:#135df2; border-radius:6px; transition:width .18s ease-out}
+  #meter::-moz-progress-bar {background:#135df2}
+  #report .pending {line-height:1.6;margin:10px 0 6px;color:#50617d}
+  #auditPane .bar {gap:6px}
+  #auditPane .bar h2 {white-space:nowrap}
+  #auditPane .issues {max-height: max(230px, calc(100dvh - 385px))}
+  .inline .heading, .inline .heading .tools, .inline header nav {flex-wrap:wrap}
+  .inline .heading .tools {gap:8px}
+  .inline .heading .tools button {font-size:13px;padding-inline:12px;min-height:34px}
+  .inline .heading {padding-block:12px;min-height:62px}
+  .inline header nav {justify-content:flex-end}
+  .inline .quote input[readonly] {background:#f5f6f9;color:#627188;border-color:transparent}
+  #layout .hint {gap:6px;flex-wrap:wrap}
+  #layout .quote input::placeholder {font-size:12px;color:#687b97}
+  @media (min-width: 851px) {
+    #layout {grid-template-columns:minmax(0,1fr) clamp(285px,var(--review-width,26vw),min(48vw,620px));gap:var(--pad)}
+    #auditPane {border-left:1px solid var(--rule);padding-left:var(--pad);position:sticky;top:0;min-height:0}
+    #auditPane .bar {flex-wrap:wrap}
+    .inline .sheet .scroll {max-height:max(245px,calc(100dvh - 403px))}
+    .inline .original {padding:12px 16px;margin-top:12px}
+    .inline .sheet .scroll .quote td {height:clamp(44px, 5.5vh, 60px)}
+    .inline #layout .bar {height:auto;min-height:48px}
+    .inline #layout .tabs button {min-height:45px}
+    .inline .hint {min-height:33px}
+    .inline .privacy {margin-top:12px}
+    .inline #report li {padding-block:8px}
+    .inline .success {padding-block:12px}
+  }
+  @media (min-width:851px) and (max-width:1240px) {
+    .inline {--pad:16px}
+    .inline .original {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:9px}
+    .inline .original>div {display:none}
+    .inline .quote {min-width:755px}
+    .inline .quote td,.inline .quote th {padding-inline:4px}
+    .inline .bar .tabs button, .inline #options button {font-size:13px}
+    .inline header .brand {display:none}
+    .inline header nav {margin-left:auto}
+    .inline .heading .tools {gap:5px}
+  }
+  @media (max-width:850px) {
+    .inline header nav {justify-content:flex-start}
+    .inline .heading .tools {gap:6px}
+    .inline #layout {grid-template-columns:minmax(0, 1fr)}
+    .inline #layout .bar {padding-inline:0}
+    .inline #options button,.inline .heading .tools button {font-size:12px;padding-inline:6px}
+    .inline .sheet .scroll {max-height:340px}
+    #report {overflow-wrap:anywhere}
+  }
+}
+@media screen {
+  #settlement {display:flex;align-items:center;gap:clamp(12px,1.8vw,32px);min-height:88px;padding-block:11px;font-variant-numeric:tabular-nums}
+  #priceKind {display:block;background:white;color:#1d3353;font-size:14px;border:1px solid #c9d9ee;border-radius:7px;height:34px;width:111px;padding-inline:8px}
+  #taxHint {display:block;color:#607390;font-size:12px;margin:4px 0 0 4px;white-space:nowrap}
+  #tax {align-items:start;flex-direction:column;font-size:13px;color:#50617d;gap:3px;padding-right:clamp(12px,1.8vw,32px);border-color:#cedcef}
+  #tax span {height:34px;border-color:#c9d9ee;gap:0}
+  #tax span:has(input.err) {border-color:#e9875b}
+  #tax input.err {background:transparent!important;box-shadow:none;color:#bc4823;border-color:transparent!important}
+  #tax span:focus-within,#priceKind:focus {outline:2px solid #91b6ff}
+  #tax input {font-variant-numeric:tabular-nums;width:80px}
+  #settlement #totals {display:flex;min-width:0;flex:1;min-height:0;padding:0;gap:clamp(14px,2.4vw,42px);font-size:clamp(16px,1.5vw,21px)}
+  #totals .upper {padding-left:clamp(12px,1.6vw,28px);font-size:clamp(13px,1.15vw,16px)}
+  #totals .total {font-size:clamp(20px,1.9vw,29px);font-weight:650}
+  #totals>div {min-width:0;overflow-wrap:anywhere}
+  #settlement button {height:42px;white-space:nowrap;font-size:15px;justify-content:center}
+  #app main.wrap {padding-bottom:116px!important}
+  @media(max-width:1100px){
+    #settlement {gap:12px}
+    #settlement #totals {display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:3px 12px}
+    #totals .upper,#totals .draft {grid-column:1/-1;border:0;padding:0;font-size:13px}
+    #totals .upper span {display:inline;margin-right:8px}
+    #settlement button {padding-inline:12px;font-size:14px}
+    #app main.wrap {padding-bottom:140px!important}
+  }
+  @media(max-width:780px){
+    #settlement {display:grid;grid-template-columns:auto auto 1fr;gap:7px 10px;padding:9px 12px}
+    #settlement #totals {grid-row:2;grid-column:1/-1;font-size:14px;align-items:start}
+    #tax {flex-direction:row;align-items:center;padding:0;border:0;gap:5px}
+    #tax span {padding-right:5px}
+    #tax input {width:52px;font-size:14px}
+    #taxHint {display:none}
+    #priceKind {width:96px;font-size:13px;padding-inline:3px}
+    #settlement button {height:34px;min-height:34px;padding:0 8px;font-size:13px;justify-self:end}
+    #settlement button svg {display:none}
+    #totals .total {font-size:16px}
+    #totals span {font-size:11px}
+    #message {bottom:158px;width:max-content;max-width:92vw}
+    #app main.wrap {padding-bottom:184px!important}
+  }
+}
  [hidden]{display:none!important}</style>
 </head>
 <body>
 <div id="app">
 <header><div class="wrap row">
 <div class="brand"><svg viewBox="0 0 44 40" width="40" height="40" aria-hidden="true"><path fill="#047c71" d="M1 2 28 14 17 21Z"/><path fill="#3bbaa7" d="m4 13 13 9 -6 3Z"/><path fill="#023e48" d="m6 38 14-17 10-11 5 1 8-2-8 5-7 10Z"/><path fill="#44caba" d="m19 21 9 3-22 14Z"/></svg>蜂鸟创意<span>报价复核台</span></div>
-<nav><button data-act="new" data-icon="add">新建</button><button data-act="open" data-icon="open">导入</button><input hidden id="file" type="file" accept=".json"><button data-act="save" data-icon="save">保存复核</button><button class="border" data-act="print" data-icon="print">打印报价</button></nav>
+<nav>
+<button data-act="return" data-icon="undo" hidden>回到项目报价</button>
+<button data-act="new" data-icon="add">新建</button><button data-act="open" data-icon="open" title="导入已有的报价 JSON">导入旧报价</button><input hidden id="file" type="file" accept=".json"></nav>
 </div></header>
 <main class="wrap">
 <section class="heading row">
 <div><div class="label" id="origin"></div><h1><span id="name"></span><button data-icon="pen" data-act="rename" title="修改项目名"></button></h1></div>
-<div class="tools"><label id="tax">报价税率 <span><input id="rate" data-doc="rate" maxlength="16" inputmode="decimal" aria-label="报价税率">%</span></label>
-
+<div class="tools">
+<button data-act="budget" hidden>预算与范围</button>
+<button data-act="prices" data-icon="open" title="按当前计价方式导入 CSV 单价" hidden>导入单价</button>
+<input type="file" id="priceFile" aria-label="导入价格表" hidden accept=".csv,.tsv">
 <button class="primary" data-act="check" data-icon="scan">全面核对</button></div>
 </section>
 <div id="layout">
 <div class="maincol">
 <article class="card sheet">
-<div class="row bar"><nav class="tabs"><button data-act="quote">报价明细 <small id="count"></small></button><button data-act="base" data-icon="book">核对基准</button></nav><div id="options" class="tools"></div></div>
+<div class="row bar"><nav class="tabs"><button data-act="quote">报价单 <small id="count"></small></button><button data-act="base" data-icon="book">核对基准</button></nav><div id="options" class="tools"></div></div>
 <div id="body"></div>
 </article>
 <article class="card original" id="original">
 <div><h3>原单金额核对</h3><p>选填，独立对照计算值</p></div>
-<label>原单填写金额（元）<span id="writtenMark"></span><input data-doc="written" id="written" maxlength="28" placeholder="输入小写金额" inputmode="decimal"></label>
+<label>原单含税总额（元）<span id="writtenMark"></span><input data-doc="written" id="written" maxlength="28" placeholder="输入小写金额" inputmode="decimal"></label>
 <label>原单大写<span id="wordsMark"></span><input data-doc="words" id="words" maxlength="160" placeholder="粘贴原单上的人民币大写"></label>
 </article>
 </div>
-<aside class="card"><div class="row bar"><h2>复核清单</h2><span id="badge" role="status"></span></div><div id="report"></div></aside>
+<aside class="card" id="auditPane" aria-label="实时复核">
+<span id="resizeAudit" class="resizer" role="separator" aria-orientation="vertical" aria-label="调整报价与复核宽度" tabindex="0" title="拖动调整宽度，双击恢复"></span>
+<div class="row bar"><h2>实时复核</h2><span id="badge" role="status"></span></div>
+<div id="progress"><div class="row"><span>明细匹配</span><b id="coverage"></b></div>
+<progress id="meter" aria-label="与核对基准一致的明细"></progress></div>
+<div id="report"></div></aside>
 </div>
-<p class="privacy"><span data-icon="lock"></span> 数据仅在本页处理，关闭前请保存到本机。 <span id="note"></span></p>
+<p class="privacy"><span data-icon="lock"></span> 本地核算，导出仅包含报价单。 <span id="note"></span></p>
 </main>
-<footer><div class="wrap" id="totals"></div></footer>
+<footer aria-label="报价单结算"><div class="wrap" id="settlement">
+  <div class="pricing"><select id="priceKind" aria-label="单价口径" title="按所选口径解读现有单价，不改动输入的数值"><option value="gross">含税单价</option><option value="net">未税单价</option></select>
+    <small id="taxHint"></small></div>
+  <label id="tax">税率<span><input id="rate" data-doc="rate" maxlength="16" inputmode="decimal" aria-label="报价税率" placeholder="待填">%</span></label>
+  <div id="totals" aria-live="polite"></div>
+  <button data-act="export" data-icon="save" class="primary" title="导出单张 Excel 报价单">导出报价单</button>
+</div></footer>
 <div id="message" role="status"></div>
 </div>
 <section id="paper"></section>
@@ -1449,16 +1564,13 @@ const Quote = (() => {
     }
     return { single, surface, cents, invalid };
   }
-  function baseline(d) {
+  function baseline(d, allowPending = false) {
     const problems = [],
       catalog = new Map(),
       required = new Map();
     if (!d.needs.length) problems.push("缺少点位需求");
     if (!d.rates.length) problems.push("缺少标准价");
-    if (
-      converters.rate(d.agreed) === null ||
-      (d.kind === "gross" && converters.rate(d.agreed) !== 0n)
-    )
+    if (str(d.agreed) && converters.rate(d.agreed) === null)
       problems.push("约定税率无效");
     for (const [idx, m] of d.rates.entries()) {
       if (
@@ -1466,7 +1578,7 @@ const Quote = (() => {
         !str(m.name) ||
         !str(m.mat) ||
         !UNITS.includes(m.unit) ||
-        converters.price(m.price) === null
+        (converters.price(m.price) === null && !(allowPending && m.price === ""))
       )
         problems.push("价格表第 " + (idx + 1) + " 行字段不完整或单价无效");
       if (catalog.has(str(m.sku))) problems.push("价格表物料编号重复 " + m.sku);
@@ -1486,7 +1598,8 @@ const Quote = (() => {
       if (r.unit !== m.unit) problems.push(r.point + " 需求单位与标准价冲突");
       const { place, ...body } = r,
         ref = { ...body, price: m.price };
-      const l = line(ref);
+      // An unpriced item can still be checked for missing quantities and dimensions.
+      const l = line(allowPending && m.price === "" ? { ...ref, price: "0" } : ref);
       if (!str(place) || l.cents === null)
         problems.push("需求第 " + (idx + 1) + " 行名称、规格、尺寸或数量无效");
       required.set(key, ref);
@@ -1499,21 +1612,37 @@ const Quote = (() => {
     return {
       ...d,
       rows: clone([...b.required.values()]),
-      rate: d.agreed,
+      rate: d.rate || d.agreed,
       written: "",
       words: "",
     };
   }
+  function originalTotal(written) {
+    const raw = str(written).replace(/^[¥￥]\s*/, "");
+    return integer(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(raw)
+      ? raw.replaceAll(",", "") : raw, 2, cap, true);
+  }
+  // Only suggest a rate that reproduces the supplied total to the fen.
+  // The user confirms it once. Later price edits never re-fit an agreed rate.
+  function inferredRate(subtotal, original) {
+    if (subtotal <= 0n || original == null || original <= subtotal || original > 2n*subtotal)
+      return;
+    const tax = original - subtotal;
+    for (let scale=1n; scale<=10000n; scale*=10n) {
+      const rate = round(tax * 100n * scale, subtotal);
+      if (round(subtotal * rate, 100n * scale) === tax)
+        return String(Number(rate) / Number(scale));
+    }
+  }
   function audit(d) {
-    const base = baseline(d),
+    const base = baseline(d, true),
       issues = [],
       lines = d.rows.map(line),
       groups = new Map();
     const add = (kind, i, key, why, want, ref, delta) =>
       issues.push({ kind, i, key, why, want, ref, delta });
     const refBroken = base.problems.length > 0;
-    const missingRates=d.rates.filter(m=>!m.price).length;
-    if(missingRates)base.problems=[missingRates+" 项未提供含税单价，请在工作台「项目报价」中补齐或导入价格表"];
+    const missingRates = d.rates.filter(m => m.price === "").length;
     if (refBroken)
       add("基准", -1, "base", base.problems.join("。") + "，待人工确认");
     let net = 0n,
@@ -1554,7 +1683,11 @@ const Quote = (() => {
         );
         continue;
       }
+      if (ref?.price === "") {
+        add("待询价", i, "price", "填写单价后同步核对", undefined, ref);
+      }
       for (const [k, why] of Object.entries(l.invalid)) {
+        if (k === "price" && ref?.price === "" && !str(r.price)) continue;
         if (
           !refBroken &&
           ref &&
@@ -1567,7 +1700,7 @@ const Quote = (() => {
       if (!ref || refBroken) continue;
       for (const k of ["unit", "w", "h", "qty", "price"]) {
         if (
-          l.invalid[k] ||
+          (k === "price" && ref.price === "") || l.invalid[k] ||
           ((k === "w" || k === "h") && (ref.unit !== "㎡" || r.unit !== "㎡"))
         )
           continue;
@@ -1620,44 +1753,58 @@ const Quote = (() => {
             "缺少 " + ref.qty + (ref.unit === "㎡" ? " 件" : ref.unit),
             ref,
             ref,
-            -line(ref).cents,
+            ref.price === "" ? null : -line(ref).cents,
           );
       }
     const pct = converters.rate(d.rate);
-    let tax = null,
-      total = null,
-      upper = "";
-    if (pct === null || (d.kind === "gross" && pct !== 0n))
-      add(
-        "无效税率",
-        -1,
-        "rate",
-        "请输入 0 至 100 的百分数，最多四位小数",
-        d.agreed,
-      );
-    else {
-      tax = round(net * pct, 1000000n);
+    const subtotal = net;
+    const included = d.kind === "gross";
+    let tax = null, total = null, upper = "";
+    net = null;
+    if (pct === null) {
+      const suggested = !included && !str(d.rate) && !str(d.agreed) && !issues.length && !missingRates
+        ? inferredRate(subtotal, originalTotal(d.written)) : undefined;
+      if (suggested) {
+        add("税率待确认", -1, "rate", "根据原单含税总额与未税小计反推 " + suggested + "%，请核对后采用", suggested);
+      } else {
+        add(str(d.rate) ? "无效税率" : "待填税率", -1, "rate",
+          str(d.agreed) ? "原单约定 " + d.agreed + "%" :
+          (!included && !str(d.rate) ? "填入税率，或填写原单含税总额反推税率" : "填写 0 至 100 的税率，最多四位小数"),
+          d.agreed || undefined);
+      }
+      if (d.rows.length && !bad) {
+        if (!included) net = subtotal;
+        else if (!str(d.rate) && subtotal <= cap) total = subtotal;
+      }
+    } else if (d.rows.length && !bad) {
+      // All source amounts are integer fen. Included prices are split once,
+      // leaving their sum unchanged even when division rounds on a half-fen.
+      net = included ? round(subtotal * 1000000n, 1000000n + pct) : subtotal;
+      tax = included ? subtotal - net : round(subtotal * pct, 1000000n);
       if (net + tax > cap)
         add("金额超限", -1, "amount", "合计超过 999,999,999,999.99 元，请拆分");
-      else if (d.rows.length && bad < d.rows.length) total = net + tax;
-      if (!refBroken && pct !== converters.rate(d.agreed))
-        add("税率差异", -1, "rate", d.rate + "% → " + d.agreed + "%", d.agreed);
+      else total = net + tax;
     }
+    if (pct !== null && !refBroken && str(d.agreed) && pct !== converters.rate(d.agreed))
+      add("税率差异", -1, "rate", d.rate + "% → " + d.agreed + "%", d.agreed);
     if (!d.rows.length && !issues.length)
       add("空报价", -1, "base", "请先建立点位和价格基准");
-    const complete = total !== null && !bad;
+    if (missingRates) {
+      net = null;
+      total = null;
+      tax = null;
+      if (!issues.length) add("待询价", -1, "base", "价格表仍有未填单价");
+    }
+    const complete = total !== null && tax !== null && !bad;
+    const flagged = new Set(issues.flatMap(it => it.ids || [it.i]));
+    const matched = refBroken ? 0 : [...base.required.keys()].filter(code => {
+      const indexes = groups.get(code);
+      return indexes?.length === 1 && !flagged.has(indexes[0]);
+    }).length;
     if (complete) {
       upper = yuan(total);
       if (str(d.written)) {
-        const raw = str(d.written).replace(/^[¥￥]\s*/, "");
-        const value = integer(
-          /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(raw)
-            ? raw.replaceAll(",", "")
-            : raw,
-          2,
-          cap,
-          true,
-        );
+        const value = originalTotal(d.written);
         if (value !== total)
           add(
             "小写不一致",
@@ -1683,6 +1830,7 @@ const Quote = (() => {
       }
     }
     return {
+      subtotal,
       net,
       tax,
       total,
@@ -1693,6 +1841,7 @@ const Quote = (() => {
       complete,
       issues,
       base,
+      matched,
       ok: complete && !issues.length,
     };
   }
@@ -1736,6 +1885,11 @@ const Quote = (() => {
     const d = { version: 1, kind: input.kind, sample: input.sample === true };
     for (const key of ["name", "agreed", "rate", "written", "words"])
       d[key] = take(input, key);
+    // Legacy gross quotes stored zero solely to disable a second tax charge.
+    if (d.kind === "gross" && d.agreed === "0" && d.rate === "0") {
+      d.agreed = "";
+      d.rate = d.sample ? "6" : "";
+    }
     if (!str(d.name)) throw Error("项目名不可为空");
     for (const [kind, keys] of Object.entries(exRows)) {
       if (!Array.isArray(input[kind]) || input[kind].length > 500)
@@ -1839,7 +1993,7 @@ if (typeof module !== "undefined") module.exports = Quote;
     (k ? icon(k) : "") +
     t +
     "</button>";
-  const blankQuote=()=>({version:1,kind:"gross",name:"新建报价",agreed:"0",rate:"0",written:"",words:"",sample:false,rates:[],needs:[],rows:[]});
+  const blankQuote=()=>({version:1,kind:"gross",name:"新建报价",agreed:"",rate:"",written:"",words:"",sample:false,rates:[],needs:[],rows:[]});
   let d = blankQuote(),
     draft = null,
     tab = "quote",
@@ -1849,25 +2003,42 @@ if (typeof module !== "undefined") module.exports = Quote;
     timer,
     focusHistory = null;
   const seed = $("#seed").textContent;
-  const examples=JSON.parse(seed)?.examples;
+  const initial = JSON.parse(seed);
+  const examples = initial?.examples;
+  let linked = !!initial, connected = null, linkedData = null, synced = "";
+  // Keep the live project separate from imported quotes and exercise data.
+  function publish() {
+    if (!linked || draft || !connected) return;
+    const value = JSON.stringify(d);
+    if (value === synced) return;
+    synced = value;
+    linkedData = clone(d);
+    connected.change(clone(d));
+  }
   if(examples){
     const control=document.createElement("select");
     control.id="quoteExamples";
     control.setAttribute("aria-label","第 27 题测试素材");
     control.style.cssText="height:32px;border:1px solid #ccd9f3;color:#0a57f6;background:#fff;border-radius:7px;font-size:13px;width:auto;max-width:138px;padding:0 5px";
-    control.innerHTML='<option value="">27 题测试素材</option><option value="exercise">待复核报价（5 处）</option><option value="correct">正确报价</option><option value="original">恢复方案报价</option>';
+    control.innerHTML='<option value="">27 题测试素材</option><option value="exercise">待复核报价（5 处）</option><option value="correct">正确报价</option><option value="original">回到项目报价</option>';
     $("header nav").prepend(control);
     control.onchange=()=>{
       const k=control.value;control.value="";
       if(!k)return;
       if(draft)return msg("请先保存或取消基准修改");
-      if(approve())setData(restore(k==="original"?seed:JSON.stringify(examples[k]),k==="original"));
+      if (linked || approve()) {
+        if (k === "original") setData(clone(linkedData), true);
+        else setData(restore(JSON.stringify(examples[k])));
+      }
     };
   }
   if (seed.trim() !== "null")
     try {
       d = restore(seed,true);
+      linkedData = clone(d);
+      synced = JSON.stringify(d);
     } catch (error) {
+      linked = false;
       alert("工作台数据未载入，请重新导入。" + error.message);
     }
   const msg = (s) => {
@@ -1947,6 +2118,52 @@ if (typeof module !== "undefined") module.exports = Quote;
       '">'
     );
   };
+  const widths = new Map();
+  const columnShares = [9, 19, 7, 7, 7, 7, 10, 11, 14, 9];
+  function resizeQuote() {
+    const table = $(".quote");
+    if (!table) return;
+    const columns = table.querySelectorAll("col");
+    const defaults = columnShares;
+    let total = 0;
+    columns.forEach((col, i) => {
+      const width = widths.get(i);
+      col.style.width = width ? width + "px" : defaults[i] + "%";
+      total += width || 8.18 * defaults[i];
+    });
+    table.style.minWidth = widths.size ? Math.ceil(total) + "px" : "";
+  }
+  const setPane = width => $("#layout").style.setProperty("--review-width",
+    width ? Math.max(285, Math.min(innerWidth * .48,620,width)) + "px" : "");
+  $("#resizeAudit").onkeydown = e => {
+    if (e.key === "Home") setPane();
+    if (["ArrowLeft","ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      setPane($("#auditPane").offsetWidth + (e.key === "ArrowLeft" ? 16 : -16));
+    }
+  };
+  $("#layout").addEventListener("pointerdown", e => {
+    const handle = e.target.closest(".resizer");
+    if (!handle || e.button !== 0) return;
+    const col = handle.dataset.col;
+    const start = col == null ? $("#auditPane").offsetWidth : handle.parentElement.offsetWidth;
+    handle.setPointerCapture(e.pointerId);
+    handle.onpointermove = ev => {
+      const dx = ev.clientX - e.clientX;
+      if (col == null) setPane(start - dx);
+      else {
+        widths.set(Number(col), Math.min(780,Math.max(58,start + dx)));
+        resizeQuote();
+      }
+    };
+    handle.onlostpointercapture = () => { handle.onpointermove = null; };
+  });
+  $("#layout").addEventListener("dblclick", e => {
+    const handle = e.target.closest(".resizer");
+    if (!handle) return;
+    if (handle.id === "resizeAudit") setPane();
+    else { widths.delete(Number(handle.dataset.col)); resizeQuote(); }
+  });
   function grid() {
     const oper = (act, title, i) =>
       button(
@@ -1957,7 +2174,7 @@ if (typeof module !== "undefined") module.exports = Quote;
       );
     return (
       '<div class="scroll"><table class="quote"><colgroup>' +
-      [9, 19, 7, 7, 7, 7, 10, 11, 14, 9]
+      columnShares
         .map((w) => '<col style="width:' + w + '%">')
         .join("") +
       "</colgroup><thead><tr>" +
@@ -1969,11 +2186,11 @@ if (typeof module !== "undefined") module.exports = Quote;
         "高 m",
         "数量",
         "总面积 ㎡",
-        "单价 ¥",
+        gross() ? "含税单价 ¥" : "未税单价 ¥",
         gross() ? "含税金额 ¥" : "未税金额 ¥",
         "操作",
       ]
-        .map((s) => "<th>" + s + "</th>")
+        .map((s, i) => '<th>' + s + '<span class="resizer" data-col="' + i + '" title="调整' + s + '列宽，双击恢复"></span></th>')
         .join("") +
       "</tr></thead><tbody>" +
       d.rows
@@ -2050,15 +2267,7 @@ if (typeof module !== "undefined") module.exports = Quote;
         ? " 正在修改基准，保存后再复核"
         : " 基准已锁定，编辑报价不影响以下数据") +
       "</span><span>" +
-      (doc.kind === "gross"
-        ? "含税单价，不再加税"
-        : "约定税率 " +
-          (draft
-            ? '<input id="agreed" value="' +
-              esc(doc.agreed) +
-              '" maxlength="16">'
-            : esc(doc.agreed)) +
-          "%") +
+      (doc.agreed ? "原单约定税率 " + esc(doc.agreed) + "%" : "") +
       '</span></div><div class="refs">' +
       section(
         "needs",
@@ -2107,9 +2316,14 @@ if (typeof module !== "undefined") module.exports = Quote;
       icon("lock") + (doc.sample ? "虚构示例" : "本地项目") + " · 本地核算";
     $("#name").textContent = doc.name;
     $("#note").textContent = doc.sample ? "示例价格及税率仅用于演示。" : "";
-    $("#rate").value = d.rate;
-    const waitPrice=d.rates.some(r=>!r.price);
-    $("#tax").hidden = doc.kind === "gross";
+    $("#rate").value = doc.rate;
+    $("[data-act=return]").hidden = !linkedData || linked;
+    $("[data-act=budget]").hidden = !connected || !linked;
+    $("[data-act=prices]").hidden = !connected || !!draft;
+    $("[data-act=rename]").hidden = linked;
+    if (linkedData && !linked) $("#origin").append(" · 独立报价");
+    $("#priceKind").value = doc.kind;
+    $("#taxHint").textContent = doc.kind === "gross" ? "从总价拆出税额" : "按小计加收税额";
     $("#written").value = d.written;
     $("#words").value = d.words;
     $("#count").textContent = d.rows.length;
@@ -2118,8 +2332,8 @@ if (typeof module !== "undefined") module.exports = Quote;
       .querySelectorAll(".tabs button")
       .forEach((el) => el.classList.toggle("active", el.dataset.act === tab));
     document
-      .querySelectorAll("header button,.heading button,.tabs button,#rate")
-      .forEach((el) => (el.disabled = !!draft || (idle || waitPrice) && ["save","print","check"].includes(el.dataset.act)));
+      .querySelectorAll("header button,.heading button,.tabs button,#rate,#priceKind,[data-act=export]")
+      .forEach((el) => (el.disabled = !!draft || idle && ["check","export"].includes(el.dataset.act)));
     $("#options").innerHTML = draft
       ? button("cancel", "取消") +
         button("commit", "保存基准", "tick", 'class="primary"')
@@ -2129,6 +2343,7 @@ if (typeof module !== "undefined") module.exports = Quote;
         : button("edit", "编辑基准", "pen") +
           button("regen", "按基准生成新报价", "arrow", 'class="accent"');
     $("#body").innerHTML = tab === "quote" ? grid() : references();
+    if (widths.size) resizeQuote();
     refresh();
   }
   function refresh() {
@@ -2182,6 +2397,10 @@ if (typeof module !== "undefined") module.exports = Quote;
             "err",
             !(waiting && k==="price" && r.price==="") && hits.some((it) => it.key === k),
           );
+          if (k === "price") {
+            el.placeholder = "待询价";
+            el.readOnly = linked && ["robots", "tables"].includes(r.sku);
+          }
           el.title = r[k];
         });
       });
@@ -2192,9 +2411,12 @@ if (typeof module !== "undefined") module.exports = Quote;
         area(surface) +
         " ㎡</b>";
     }
+    const rateIssue = issues.find(it => it.key === "rate");
+    $("#rate").placeholder = rateIssue?.want || "待填";
+    $("#rate").setAttribute("aria-invalid",String(!!rateIssue));
     $("#rate").classList.toggle(
       "err",
-      issues.some((it) => it.key === "rate"),
+      !!rateIssue,
     );
     ["written", "words"].forEach((k) => {
       const wrong = issues.some((it) => it.key === k);
@@ -2207,6 +2429,10 @@ if (typeof module !== "undefined") module.exports = Quote;
             ? "<em>不一致</em>"
             : "<b>一致</b>";
     });
+    $("#progress").hidden = !!draft;
+    $("#meter").max = d.needs.length || 1;
+    $("#meter").value = state.matched;
+    $("#coverage").textContent = state.matched + " / " + d.needs.length + " 项";
     $("#badge").className = warning ? "warn" : "ok";
     $("#badge").textContent = draft ? "编辑中" : count + " 项异常";
     $("#report").innerHTML = draft
@@ -2218,39 +2444,19 @@ if (typeof module !== "undefined") module.exports = Quote;
         : passed();
     $("#totals").innerHTML = draft
       ? '<div class="draft">正在编辑核对基准，保存后恢复核算</div>'
-      : "<div><span>" +
-        (gross() ? "含税单价小计" : "未税小计") +
-        "</span>" +
-        fmt(net) +
-        "</div><div><span>" +
-        (gross()
-          ? "已含税"
-          : "税额" + (tax != null ? " · " + esc(d.rate) + "%" : "")) +
-        "</span>" +
-        (gross() ? "不再加税" : fmt(tax)) +
-        '</div><div class="total"><span>' +
-        (bad
-          ? "暂计 · 已排除 " + bad + " 行"
-          : ok
-            ? "含税合计"
-            : "含税试算 · 待复核") +
-        "</span>" +
-        fmt(total) +
+      : '<div><span>未税小计</span>' + fmt(net) +
+        '</div><div><span>税额</span>' + fmt(tax) +
+        '</div><div class="total"><span>' + (ok ? "含税合计" : "含税合计 · 待复核") +
+        '</span>' + fmt(total) +
         '</div><div class="upper"><span>人民币大写</span>' +
-        (upper || "待完整计算") +
-        '</div><b class="' +
-        (warning ? "attention" : "") +
-        '">' +
-        icon(warning ? "scan" : "tick") +
-        count +
-        " 项异常</b>";
-    if(waiting){
-      $("#badge").textContent=waiting+" 项待询价";
-      $("#report").innerHTML='<div class="editing"><h3>先补齐含税单价</h3><p>已同步当前方案的点位、规格和数量。另有 '+waiting+' 项没有价格，暂不计算总额。请在项目报价中导入价格表或填写含税单价，再开始复核。</p><button class="primary" id="fillPrices">前往项目报价</button></div>';
-      $("#fillPrices").onclick=()=>parent.postMessage({type:"fn-price-entry"},"*");
-      $("#totals").innerHTML='<div class="draft">含税合计与人民币大写待单价补齐后核算</div>';
-      document.querySelectorAll('[data-line] input,[data-line] select,[data-line] button,[data-act=check],[data-act=save],[data-act=print],[data-act=add]').forEach(el=>el.disabled=true);
+        (upper || (rateIssue ? "待确认税率" : "待完整计算")) + '</div>';
+    if (waiting) {
+      const others = issues.filter(it => it.kind !== "待询价").length;
+      $("#badge").textContent = waiting + " 项待询价" + (others ? " · " + others + " 项异常" : "");
+      $("#report").insertAdjacentHTML("afterbegin", '<p class="pending">可直接填单价或导入价格表。首次填价会设为该项基准，后续改价将提示差异。</p>');
+      $("#totals").innerHTML = '<div class="draft">还有 ' + waiting + ' 项待询价' + (rateIssue ? "，税率待确认" : "") + '，补齐后计算合计与人民币大写</div>';
     }
+    publish();
     $("#paper").innerHTML =
       draft || !ok
         ? "<h1>报价尚未完成复核</h1><p>请先修复问题并保存基准，再打印报价。</p>"
@@ -2262,9 +2468,7 @@ if (typeof module !== "undefined") module.exports = Quote;
       ["尺寸与数量", "规格、单位与需求一致"],
       [
         "单价与税率",
-        gross()
-          ? "单价含税，无二次加税"
-          : "符合标准价和约定税率 " + esc(d.agreed) + "%",
+        esc(d.rate) + "% · " + (gross() ? "已从含税总价拆税" : "已按未税小计计税"),
       ],
       [
         "大小写核对",
@@ -2314,7 +2518,7 @@ if (typeof module !== "undefined") module.exports = Quote;
     const title = m?.name?.startsWith(r?.point+" · ") ? m.name :
       [r?.point, m?.name || r?.sku].filter(Boolean).join(" · ");
     const correctText =
-      it.key === "missing"
+      it.key === "rate" && it.want ? "采用 " + esc(it.want) + "%" : it.key === "missing"
         ? "补回"
         : it.key === "dup"
           ? "去重"
@@ -2387,7 +2591,7 @@ if (typeof module !== "undefined") module.exports = Quote;
       " 行　｜　面积类合计 " +
       area(surface) +
       " ㎡　｜　" +
-      (gross() ? "单价含税，不再加税" : "单价未税，税率 " + esc(d.rate) + "%") +
+      (gross() ? "含税单价" : "未税单价") + "　税率 " + esc(d.rate) + "%" +
       "</p><table><thead><tr><th>点位</th><th>物料 / 材质 / 规格</th><th>尺寸 m</th><th>单位</th><th>数量</th><th>面积 ㎡</th><th>单价</th><th>金额</th></tr></thead><tbody>" +
       d.rows
         .map((r, i) => {
@@ -2412,7 +2616,7 @@ if (typeof module !== "undefined") module.exports = Quote;
         })
         .join("") +
       '</tbody></table><div class="paperEnd"><p>' +
-      (gross() ? "已含税" : "未税小计 " + fmt(net) + "　　税额 " + fmt(tax)) +
+      "未税小计 " + fmt(net) + "　　税额 " + fmt(tax) +
       "</p><h2>含税合计　" +
       fmt(total) +
       "</h2><h3>人民币大写　" +
@@ -2460,7 +2664,8 @@ if (typeof module !== "undefined") module.exports = Quote;
     target.classList.add("focus");
     setTimeout(() => target.classList.remove("focus"), 1800);
   }
-  function setData(next) {
+  function setData(next, isProject = false) {
+    linked = isProject;
     d = next;
     draft = null;
     tab = "quote";
@@ -2502,20 +2707,59 @@ if (typeof module !== "undefined") module.exports = Quote;
     );
   }
   let isNew = false;
-  function download() {
-    restore(JSON.stringify(d));
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(d, null, 2)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download =
-      d.name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 60) + "-复核项目.json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  $("#priceKind").addEventListener("change", e => {
+    if (draft || d.kind === e.target.value) return;
+    saveState();
+    d.kind = e.target.value;
+    tab = "quote";
+    render();
+  });
+  function exportQuote() {
+    if (!connected) return msg("请在工作台打开报价单");
+    if (draft || !d.rows.length) return msg("请先完成报价编辑");
+    if (state.tax == null || !state.complete) {
+      const issue = state.issues.find(it => it.key === "rate");
+      if (issue) locate(issue);
+      return msg(issue?.want ? "请在实时复核中确认税率，或手动输入" : issue ? "请先填写有效税率，零税率请填 0" : "请先补齐有效的数量、尺寸和单价");
+    }
+    connected.exportQuote(d, state, linked ? connected.scope() : "");
     dirty = false;
-    msg("已请求保存，请确认本机下载目录");
+    msg(state.ok ? "已导出 Excel 报价单" : "有未处理的差异，已标注「待复核」");
   }
+  function priceList() {
+    return d.rates.map(m => ({
+      id: m.sku, name: m.name, unit: m.unit, price: m.price,
+      supplied: linked && ["robots","tables"].includes(m.sku)
+    }));
+  }
+  window.fnQuote = {
+    connect(bridge) {
+      connected = bridge;
+      render();
+    }
+  };
+  $("#priceFile").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || !connected || draft) return;
+    try {
+      if (file.size > 200000) throw Error("价格表过大，请限制在 200 KB 内。");
+      const snapshot = JSON.stringify(d);
+      const text = await file.text();
+      if (draft || snapshot !== JSON.stringify(d)) throw Error("报价已更新，请重新选择价格表。");
+      const prices = connected.readRates(text, priceList(), d.kind);
+      saveState();
+      for (const m of d.rates) {
+        if (!Object.hasOwn(prices, m.sku)) continue;
+        const value = prices[m.sku].toFixed(2);
+        if (!m.price) m.price = value;
+        for (const r of d.rows) if (r.sku === m.sku && r.unit === m.unit) r.price = value;
+      }
+      tab = "quote";
+      render();
+      msg("已导入 " + Object.keys(prices).length + " 项单价，已实时复核");
+    } catch (error) { msg(error.message); }
+  });
   function approve() {
     return !dirty || confirm("当前有未保存修改，确定放弃并继续？");
   }
@@ -2528,13 +2772,14 @@ if (typeof module !== "undefined") module.exports = Quote;
       const scroll = $(".scroll"),
         pos = scroll?.scrollTop,
         x = scroll?.scrollLeft;
-      if (act === "save") return download();
-      if (act === "open") return $("#file").click();
-      if (act === "print") {
-        if (!state.ok) return msg("仍有待核问题，修复后再打印");
-        window.print();
+      if (act === "return" && linkedData) {
+        if (approve()) setData(clone(linkedData), true);
         return;
       }
+      if (act === "budget") return connected.openBudget();
+      if (act === "prices") return $("#priceFile").click();
+      if (act === "export") return exportQuote();
+      if (act === "open") return $("#file").click();
       if (act === "check") {
         refresh();
         return msg(
@@ -2554,9 +2799,9 @@ if (typeof module !== "undefined") module.exports = Quote;
         );
         if (!name?.trim()) return;
         draft = {
-          ...blankQuote(),kind:"net",agreed:"",rate:"",
+          ...blankQuote(),
           name: name.trim().slice(0, 160),
-          sample: false,
+          sample: !!initial?.sample,
           rates: [],
           needs: [],
           rows: [],
@@ -2680,20 +2925,24 @@ if (typeof module !== "undefined") module.exports = Quote;
   document.addEventListener("input", (e) => {
     const el = e.target,
       { list, k, i, doc } = el.dataset;
-    if (el.id === "agreed") {
-      draft.agreed = el.value;
-      $("#baseError").textContent = "";
-      return;
-    }
     if (!list && !doc) return;
     if (!draft && focusHistory !== el) {
       saveState();
       focusHistory = el;
+      // Only the first edit of a previously unpriced line seeds its reference.
+      if (k === "price" && list === "rows") {
+        const entry = d.rates.find(m => m.sku === d.rows[i].sku);
+        el.dataset.initialRate = entry?.price === "" ? "1" : "0";
+      }
     }
     if (doc) d[doc] = el.value;
     else {
       const row = project()[list][i];
       row[k] = el.value;
+      if (!draft && k === "price" && el.dataset.initialRate === "1") {
+        const entry = d.rates.find(m => m.sku === row.sku);
+        if (entry) entry.price = Quote.converters.price(el.value) === null ? "" : el.value;
+      }
       if (k === "unit" && list !== "rates") {
         for (const field of ["w", "h"]) {
           const input = el
@@ -2714,8 +2963,9 @@ if (typeof module !== "undefined") module.exports = Quote;
     if (!file) return;
     try {
       if (file.size > 5 * 1024 * 1024) throw Error("文件不得超过 5 MB");
-      const next = restore(await file.text());
-      if(next.sample!==!!JSON.parse(seed)?.sample) throw Error("模拟报价与正式项目分别处理，请切换至对应项目。");
+      const next = restore(await file.text(), true);
+      if (baseline(next, true).problems.length) throw Error("请检查导入报价的价格表与点位基准");
+      if(initial && next.sample!==!!initial.sample) throw Error("模拟报价与正式项目分别处理，请切换至对应项目。");
       if (!draft && approve()) {
         setData(next);
         msg("本地项目已导入");

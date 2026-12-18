@@ -1,5 +1,5 @@
 import { ExecutionWorkspace } from "./ExecutionLauncher";
-import { rateTemplate,readRates } from "./rates.js";
+import { updateProjectQuote } from "./quoteSeed.js";
 import { specifications } from "./site.js";
 import { HistoryButton, Gallery } from "./History";
 import { validPositions } from "./home/arrange";
@@ -12,7 +12,7 @@ import {
   Monitor,
   Layers,
   Calculator,
-  Camera, ClipboardCheck, ShieldCheck,
+  Camera, ShieldCheck,
   Download,
   ChevronDown,
   ArrowRight,
@@ -60,10 +60,11 @@ import "./style.css";
 import { Home } from "./home/Home";
 import { Gripper } from "./home/Resize";
 import { playIntro } from "./intro/start";
-const tabs = ["项目资料", "平面布局", "现场效果", "物料清单", "项目报价", "报价复核", "现场验收", "印刷出件"],
-  icons = [FileText, LayoutGrid, Monitor, Layers, Calculator, ClipboardCheck, Camera, Printer];
+const tabs = ["项目资料", "平面布局", "现场效果", "物料清单", "报价与复核", "现场验收", "印刷出件"],
+  icons = [FileText, LayoutGrid, Monitor, Layers, Calculator, Camera, Printer];
 const deepLink = Number(new URLSearchParams(location.search).get("tool"));
-const startTool = [27,28,29].includes(deepLink) ? deepLink : 0;
+const toolTabs = [27, 28, 29];
+const startTool = toolTabs.includes(deepLink) ? deepLink : 0;
 function blankProject() {
   return {...initial("C"),name:"新建项目",budget:0,check:false,extra:false,concept:"",style:"",notes:"报价范围待确认",unconfigured:true,entered:{},uid:crypto.randomUUID()};
 }
@@ -209,7 +210,7 @@ function App() {
     Object.fromEntries(["A", "B", "C"].map((k) => [k, k==="C"?blankProject():initial(k)])),
   );
   const [key, choose] = useState("C"),
-    [tab, go] = useState(startTool ? startTool-22 : 0),
+    [tab, go] = useState(startTool ? toolTabs.indexOf(startTool) + 4 : 0),
     [view, show] = useState("effect"),
     [layer, showLayer] = useState("layout"),
     [wide, expand] = useState(false),
@@ -228,9 +229,9 @@ function App() {
     base = initial(p.key),
     draft = brief ?? p.brief;
   const blank=!!p.unconfigured;
-  const tool=tab>=5 ? tab+22 : 0;
+  const tool = toolTabs[tab - 4] || 0;
   const alt = b ? "换书架" : "合影墙",
-    price = money(fees.total);
+    price = !fees.missing.length && fees.total == null ? "待确认税率" : money(fees.total);
   const toast = (s) => {
     clearTimeout(timer.current);
     setMsg(s);
@@ -246,7 +247,7 @@ function App() {
     setReply("");
   }
   function nav(i) {
-    if (blank && i>0 && i<5){toast("先导入双图并填写场地尺寸、人数和需求，或从首页生成。");go(0);return;}
+    if (blank && i>0 && i<4){toast("先导入双图并填写场地尺寸、人数和需求，或从首页生成。");go(0);return;}
     setReply("");
     if (brief !== null) {
       try {
@@ -360,7 +361,7 @@ function App() {
           </button>
         )}
       </div>
-      {fees.missing.length ? <span>{fees.missing.length} 项待询价</span> : !p.budget ? (
+      {fees.missing.length ? <span>{fees.missing.length} 项待询价</span> : fees.tax == null ? <span>税率待确认</span> : !p.budget ? (
         <span>预算待定</span>
       ) : (
         <span className={fees.balance < 0 ? "red" : "green"}>
@@ -420,7 +421,7 @@ function App() {
       setReply(
         seen.join("，") +
           "。" +
-          (fees.missing.length || bill(np).missing.length ? "价格未齐，暂不计算差额。" : dif === 0
+          (fees.total == null || bill(np).total == null ? "单价或税率未齐，暂不计算差额。" : dif === 0
             ? "总价不变。"
             : "总价" +
               (dif > 0 ? "增加 " : "减少 ") +
@@ -667,28 +668,28 @@ function App() {
           Undo2,
           !past.length,
         )}
-        <button
-          className="ghost"
-          onClick={() =>
-            save(
-              JSON.stringify({ ...p, brief: draft }),
-              p.name + ".json",
-              "application/json",
-            )
-          }
-        >
-          <Save />
-          保存项目
-        </button>
-        <button
-          className="blue"
-          disabled={blank}
-          onClick={() => open(popup === "export" ? "" : "export")}
-        >
-          <Download />
-          导出提案
-          <ChevronDown size={14} />
-        </button>
+        {tool !== 27 && (
+          <>
+            <button
+              className="ghost"
+              onClick={() => {
+                save(JSON.stringify({ ...p, brief: draft }), p.name + ".json", "application/json");
+              }}
+            >
+              <Save />
+              保存项目
+            </button>
+            <button
+              className="blue"
+              disabled={blank}
+              onClick={() => open(popup === "export" ? "" : "export")}
+            >
+              <Download />
+              导出提案
+              <ChevronDown size={14} />
+            </button>
+          </>
+        )}
         {popup === "projects" && (
           <div className="menu left">
             {Object.keys(projects).filter(k=>projects[k].key==="C" || p.key!=="C").map((k) => (
@@ -717,13 +718,13 @@ function App() {
             </button>
           </div>
         )}
-        {popup === "export" && (
+        {tool !== 27 && popup === "export" && (
           <div className="menu right">
             <button onClick={() => output(() => proposalRef.current?.show())}>
               <Printer />
               完整提案 · 预览与导出 PDF
             </button>
-            {["物料清单", "报价单", "点位坐标"].map((t) => (
+            {["物料清单", "点位坐标"].map((t) => (
               <button key={t} onClick={() => download(t)}>
                 <Table2 />
                 {t} · CSV
@@ -934,61 +935,17 @@ function App() {
   const table = (
     <>
       <div className="bar">
-        <h2>
-          {tab === 3 ? "活动物料清单" : "活动执行报价单"}{" "}
-          <span className="tag">
-            {tab === 3 ? fees.goods.length : fees.list.length} 项
-          </span>
-        </h2>
-        {tab === 4 && (
-          <>
-          <button className="ghost" onClick={()=>save(rateTemplate(fees.list),p.name+"-价格表.csv","text/csv;charset=utf-8")}><Download/>价格模板</button>
-          <label className="ghost price-import"><Upload/>导入单价
-            <input type="file" hidden accept=".csv,.tsv" aria-label="导入价格表" onChange={async e=>{
-              const file=e.target.files[0];e.target.value="";if(!file)return;
-              try{
-                if(file.size>200000)throw Error("价格表过大，请使用项目模板。");
-                const prices=readRates(await file.text(),fees.list);
-                patch({prices:{...p.prices,...prices}});
-                toast("已导入 "+Object.keys(prices).length+" 项含税单价");
-              }catch(error){toast(error.message)}
-            }}/>
-          </label>
-          </>
-        )}
-        <button
-          className="ghost"
-          onClick={() => download(tab === 3 ? "物料清单" : "报价单")}
-        >
-          <Download />
-          导出 CSV
+        <h2>活动物料清单 <span className="tag">{fees.goods.length} 项</span></h2>
+        <button className="ghost" onClick={() => download("物料清单")}>
+          <Download />导出 CSV
         </button>
       </div>
-      <div className="tablearea" key={tab}>
-        <Goods
-          resize
-          p={p}
-          quote={tab === 4}
-          onQuantity={(id,value)=>patch({overrides:{...p.overrides,[id]:value}})}
-          change={
-            tab === 4
-              ? (id, n) =>
-                  id
-                    ? patch({ prices: { ...p.prices, [id]: n } })
-                    : toast("单价须非负，最多两位小数。")
-              : null
-          }
-        />
+      <div className="tablearea">
+        <Goods resize p={p} onQuantity={(id,value)=>patch({overrides:{...p.overrides,[id]:value}})} />
       </div>
       <div className="caption">
-        <span>
-          {tab === 4
-            ? "按含税单价核算，客户自带项不计租金。"
-            : "舞台与主屏按面积计。未指定的配置和用量为布置建议，待现场复核。"}
-        </span>
-        <button className="link" onClick={() => nav(tab === 3 ? 4 : 3)}>
-          {tab === 3 ? "核对报价" : "查看物料"} <ArrowRight />
-        </button>
+        <span>舞台与主屏按面积计。未指定的配置和用量为布置建议，待现场复核。</span>
+        <button className="link" onClick={() => nav(4)}>报价与复核 <ArrowRight /></button>
       </div>
     </>
   );
@@ -1160,11 +1117,11 @@ function App() {
       </div>
       {budget}
       <button className="blue big" onClick={() => nav(4)}>
-        打开价格表 <ArrowRight />
+        报价与复核 <ArrowRight />
       </button>
     </>
   );
-  const r4 = (
+  const quoteBudget = (
     <>
       {budget}
 
@@ -1205,7 +1162,7 @@ function App() {
       <div className="sub">报价范围</div>
       {editable("notes", "报价范围", 48)}
       <p className="notice">
-        {fees.missing.length ? "请填入实际含税单价，补齐前不生成总价。价格表仅在本机处理。" : "单价只作用于本项目，按含税单价核算。"}
+        {fees.missing.length ? "请填入实际单价，补齐前不生成总价。价格表仅在本机处理。" : fees.kind === "net" ? "未税单价，按报价单税率加税。" : "含税单价，税额已计入总价。"}
       </p>
     </>
   );
@@ -1239,7 +1196,7 @@ function App() {
               <AlertCircle size={17} /> {geo.issues.join(" ")}
             </div>
           )}
-          {[r0, r1, r2, r3, r4][tab]}
+          {[r0, r1, r2, r3][tab]}
         </div>
       )}
       {!aiOpen && (
@@ -1309,6 +1266,7 @@ function App() {
     </aside>
   );
   const modals = {
+    quoteBudget: ["项目预算与报价范围", quoteBudget],
     points: [
       "点位坐标",
       <>
@@ -1454,10 +1412,19 @@ function App() {
                 reset={() => setTopHeight(0)}
               />
             )}
-            <ExecutionWorkspace tool={home?0:tool} project={blank?null:p} projectId={key} openPrices={()=>nav(4)}/>
+            <ExecutionWorkspace
+              tool={home ? 0 : tool} project={blank ? null : p} projectId={key}
+              openBudget={() => open("quoteBudget")}
+              onQuote={(id, doc, basis) => setProjects(all => {
+                const project = all[id];
+                if (!project || project.unconfigured) return all;
+                const updated = updateProjectQuote(project, doc, basis);
+                return updated === project ? all : { ...all, [id]: updated };
+              })}
+            />
             {!home && <main hidden={!!tool}>
               <article className={"tab" + tab}>
-                {[form, layout, effect, table, table][tab]}
+                {[form, layout, effect, table][tab]}
               </article>
               {!wide && (
                 <Gripper

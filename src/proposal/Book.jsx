@@ -557,7 +557,7 @@ function Pricing({ data: { p, q, issues, balance, budget, outlay } }) {
     <>
       <div className="bk-bill-summary">
         <Metric label="含税预算上限" value={budget} />
-        <Metric label="含税合计" value={cash(q.total)} />
+        <Metric label="含税合计" value={!issues && q.total == null ? "待确认税率" : cash(q.total)} />
         <Metric
           label={issues ? "已填单价（不含自带项）" : "预算核算"}
           value={
@@ -574,8 +574,8 @@ function Pricing({ data: { p, q, issues, balance, budget, outlay } }) {
             <th>项目</th>
             <th>计价依据</th>
             <th>数量</th>
-            <th>含税单价</th>
-            <th>含税小计</th>
+            <th>{q.kind === "net" ? "未税" : "含税"}单价</th>
+            <th>{q.kind === "net" ? "未税" : "含税"}小计</th>
           </tr>
         </thead>
         <tbody>
@@ -600,7 +600,7 @@ function Pricing({ data: { p, q, issues, balance, budget, outlay } }) {
         <b>
           {issues
             ? issues + " 项待询价，单价补齐后核算合计"
-            : "人民币大写　" + amountInWords(q.total)}
+            : q.total == null ? "报价税率待确认" : "人民币大写　" + amountInWords(q.total)}
         </b>
         <span>
           {p.key !== "C" ? "模拟价格，仅供演示。" : ""}
@@ -623,7 +623,7 @@ function Handover({ data: { checks, issues } }) {
         </h2>
         <p>
           {issues
-            ? "请先确认空间布置和物料范围，再补齐含税单价并核对总额。"
+            ? "请先确认空间布置和物料范围，再补齐单价及税率并核对总额。"
             : "请核对本次布置、执行分工和费用，确认后再安排制作与进场。"}
         </p>
         <span>讨论稿，需经现场复核后另出施工图。</span>
@@ -713,7 +713,7 @@ function chapters(d) {
       "COST ESTIMATE",
       Pricing,
       "cost",
-      { sub: q.list.length + " 个计价项目　/　人民币元，含税" },
+      { sub: q.list.length + " 个计价项目　/　人民币元　/　" + (q.tax == null ? "税额待确认" : "未税 " + cash(q.net) + "　税率 " + q.rate + "%　税额 " + cash(q.tax)) },
     ],
     [
       "定稿确认清单",

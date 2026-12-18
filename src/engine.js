@@ -190,6 +190,23 @@ export function plan(p) {
     issues.push("请先导入平面图，并填写净宽与进深。");
   return { zones, issues, chairs, rows, cols, capacity, by, first, maxCols };
 }
+// Rates are percentages with four decimal places. Calculate once on the sum
+// of rounded line amounts, in fen. A blank rate never means a zero rate.
+export function quoteAmounts(subtotal, kind, rate) {
+  const valid = /^\d{1,16}(?:\.\d{1,4})?$/.test(String(rate).trim()) && Number(rate) <= 100;
+  const included = kind === "gross";
+  if (!valid || subtotal == null) {
+    return { net: included ? null : subtotal, tax: null, total: included && !String(rate).trim() ? subtotal : null };
+  }
+  const scale = 1000000n;
+  const pct = BigInt(Math.round(Number(rate) * 10000));
+  const sum = BigInt(subtotal);
+  const divisor = included ? scale + pct : scale;
+  const net = included ? (sum * scale + divisor / 2n) / divisor : sum;
+  const tax = included ? sum - net : (sum * pct + scale / 2n) / scale;
+  return { net: Number(net), tax: Number(tax), total: Number(net + tax) };
+}
+
 export function bill(p) {
   const { sw, sd, bw, bh, n, prices } = p,
     b = p.mode === "garden",
@@ -323,10 +340,15 @@ export function bill(p) {
   const t = p.site?.tables;
   if(t) add("tables","E · 体验台（客户自带）",t.w+" × "+t.d+" m，不计租金","材质及高度待确认",t.count,"个",0);
   const missing=list.filter(l=>l.price==null);
-  const total = missing.length ? null : list.reduce((s, l) => s + l.cost, 0);
+  const subtotal = missing.length ? null : list.reduce((s, l) => s + l.cost, 0);
+  const saved = p.quotation?.data;
+  const kind = saved?.kind === "net" ? "net" : "gross";
+  const legacyGross = kind === "gross" && saved?.agreed === "0" && saved.rate === "0";
+  const rate = !legacyGross && typeof saved?.rate === "string"
+    ? saved.rate : p.key === "C" ? "" : "6";
+  const { net, tax, total } = quoteAmounts(subtotal, kind, rate);
   return {
-    list,
-    total,
+    list, kind, rate, subtotal, net, tax, total,
     missing,
     balance: p.budget && total!=null ? Math.round(p.budget * 100) - total : null,
     goods: list.filter((x) => !x.service),
