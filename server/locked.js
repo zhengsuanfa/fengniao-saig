@@ -1,3 +1,4 @@
+import { venueProjection } from "../src/pointViews.js";
 import sharp from "sharp";
 import label from "./label.js";
 import { checkVal, plan } from "../src/engine.js";
@@ -43,11 +44,7 @@ export async function compositeVenue(bytes,art,{p,layout}) {
   const {data:photo,info:{width:W,height:H}}=await sharp(bytes,{limitInputPixels:32000000}).rotate()
     .resize({width:2400,height:2400,fit:"inside",withoutEnlargement:true}).removeAlpha().png().toBuffer({resolveWithObject:true});
   const {cx,span,bottom,top}=await ground(photo,p.site.camera,W,H);
-  const sx=span/p.w, sy=p.site.height?bound((bottom-top)/p.site.height,sx*.65,sx*1.35):sx;
-  // Camera over the entry, looking perpendicular to the back wall.
-  const eye=1.62, distance=p.d*1.035;
-  const zoom=y=>distance/Math.max(.3,distance-y);
-  const point=(x,y,z=0)=>[fix(cx+(x-p.w/2)*sx*zoom(y)),fix(bottom+sy*((eye-z)*zoom(y)-eye))];
+  const {sx,sy,zoom,point}=venueProjection(p,{cx,span,bottom,top});
   const [a,b,...props]=layout.zones;
   const layers=[], shadows=[];
   const poly=(corners,fill,extra="")=>'<polygon points="'+corners.map(v=>point(...v).join(',')).join(' ')+'" fill="'+fill+'" '+extra+'/>';

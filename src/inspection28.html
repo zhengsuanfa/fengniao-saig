@@ -480,6 +480,14 @@ dialog:has(.examples),dialog:has(.evidence.weighted){width:min(820px,95vw)}
 .evidence .design{padding-top:9px;border-top:1px solid #d5e3f6}
 @media(max-width:640px){.examples{grid-template-columns:1fr}.examples img{max-height:155px}#nav{flex-wrap:wrap}.evidence.weighted{padding:12px}.evidence .points{min-width:61px;font-size:13px}}
 #lastShot{flex-wrap:wrap}
+.locator svg{display:block;position:absolute;width:100%;height:100%}
+figure.locator span{background:#e9f0ff;color:#1b54af;bottom:3px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap}
+#modal figure.locator{cursor:pointer}
+#refPreview{display:block;max-width:100%;max-height:140px;margin:10px auto;border-radius:7px}
+#selectArea{margin:10px 0;position:relative;overflow:hidden;border-radius:8px;cursor:crosshair;touch-action:none;user-select:none}
+#selectArea img{width:100%;display:block;pointer-events:none}
+#chosenArea{position:absolute;pointer-events:none;border:2px solid white;outline:2px solid #135bf4;box-shadow:0 0 0 900px #0e1e3a80}
+#cropEditor summary{color:#1358dc;cursor:pointer;font-weight:600}
 </style></head><body><header><div class="shell row"><div class="brand"><svg viewBox="0 0 44 40" aria-hidden="true"><path fill="#047c71" d="M1 2 28 14 17 21Z"/><path fill="#3bbaa7" d="m4 13 13 9 -6 3Z"/><path fill="#023e48" d="m6 38 14-17 10-11 5 1 8-2-8 5-7 10Z"/><path fill="#44caba" d="m19 21 9 3-22 14Z"/></svg>蜂鸟创意<span>现场验收</span></div><div class="flex" id="nav"></div></div></header><main class="shell" id="app"></main><dialog id="modal"></dialog><div id="toast" role="status"></div><script id="seed" type="application/json">null</script><script>'use strict';
 const $=s=>document.querySelector(s)
 const $$=s=>[...document.querySelectorAll(s)]
@@ -743,27 +751,69 @@ async function record(p,src,phone,example){
  p.photo=src
  log(p,{state:'review',reason:!p.ref?'缺少参考效果图，请编辑点位补图后识别。':'现场照片已收到，尚未完成模型核对。',example,method:phone?'手机打卡':example?'项目实拍样例':'本机上传',ticket:phone?.ticket},phone?.user||data.user)
 }
+// The thumbnail, zoom view, model request and exported point package all use p.ref.
+// The floor locator is a separate UI aid and must never become visual evidence.
+function pointImage(img,rect=[0,0,1,1]){
+ if(!img||!validRegion(rect))return ''
+ const [l,t,r,b]=rect
+ const W=img.naturalWidth,H=img.naturalHeight,w=(r-l)*W,h=(b-t)*H
+ if(Math.min(w,h)<32)return ''
+ const f=Math.min(1,1280/w),c=canvas(Math.round(w*f),Math.round(h*f))
+ const ctx=c.getContext('2d')
+ if(w===W&&h===H)ctx.drawImage(img,0,0,c.width,c.height)
+ else ctx.drawImage(img,l*W,t*H,w,h,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',.84)
+}
+function sourcePoint(p){
+ return originProject?.points.find(o=>o.id===p.id&&o.name===p.name&&o.task===p.task)
+}
+async function assignReferences(){
+ const scene=originProject.ref?await imageFrom(originProject.ref).catch(()=>null):null
+ const full=pointImage(scene)
+ if(!data)data={
+   name:originProject.name,user:'未填写',sample:originProject.sample,
+   points:originProject.points.map(p=>fresh(p.name,p.id,p.task))
+ }
+ for(const p of data.points){
+   const o=sourcePoint(p)
+   if(!o)continue
+   // Older releases stored the same re-encoded panorama at every point.
+   // Only replace that exact default. Preserve manual uploads and local edits.
+   if(p.ref&&p.ref!==full&&p.ref!==originProject.ref)continue
+   const own=o.ref?await imageFrom(o.ref).catch(()=>null):null
+   const next=own?pointImage(own):pointImage(scene,o.region||null)
+   const changed=p.ref!==next
+   p.ref=next
+   p.region=next&&!own?o.region:null
+   if(changed&&p.result&&p.result.method!=='人工复核'){
+     log(p,{state:'review',method:'更新点位参考',reason:next?
+      '已切换为该点位的专属示意图。原打卡照片和记录已保留，请重新识别。':
+      '原参考为会场全景，无法定位此处。打卡照片已保留，请补充该点位参考图。'})
+   }
+ }
+ data.pointRefsVersion=1
+ await commit()
+}
+function pointFigure(p,zoom=false){
+ if(p.ref)return fig(p.ref,'效果图 · 示意',zoom?'ref':'')
+ const zone=sourcePoint(p)
+ if(!zone?.footprint||!originProject.floor)return fig('','','','待补点位参考图')
+ const [w,h]=originProject.floor
+ const k=Math.min(145/w,85/h)
+ const box=z=>{
+  const [x,y,d,b]=z.footprint
+  return '<rect x="'+x*k+'" y="'+y*k+'" width="'+d*k+'" height="'+b*k+'" rx="1" fill="'+(z===zone?'#135bf4':'#c8d7ef')+'"/>'
+ }
+ const [x,y,d,b]=zone.footprint
+ const cx=(x+d/2)*k,cy=(y+b/2)*k
+ return '<figure class="locator" '+(zoom?'data-act="edit"':'')+'><svg viewBox="0 0 190 116" aria-label="点位平面位置"><g transform="translate('+(190-w*k)/2+' '+(96-h*k)/2+')"><rect width="'+w*k+'" height="'+h*k+'" rx="3" fill="#fff" stroke="#abc2e0" stroke-width="1.2"/>'+
+ originProject.points.filter(o=>o!==zone&&o.footprint).map(box).join('')+box(zone)+
+ '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#135bf4" fill-opacity=".18"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#135bf4" stroke="white"/></g></svg><span>平面定位 · 待补图</span></figure>'
+}
 async function boot(){
  try{data=await storage()}catch{persist=false}
- if(originProject&&(!data||(!data.generalRefLoaded&&originProject.ref))){
-  let ref=''
-  if(originProject.ref){
-   const src=originProject.ref
-   if(/^data:image\/(png|jpeg|webp);base64,/.test(src)){
-    const image=await imageFrom(src)
-    const f=Math.min(1,1280/image.width)
-    const c=canvas(Math.round(image.width*f),Math.round(image.height*f))
-    c.getContext('2d').drawImage(image,0,0,c.width,c.height)
-    ref=c.toDataURL('image/jpeg',.84)
-   }
-  }
-  if(!data)data={name:originProject.name,user:'未填写',sample:originProject.sample,points:originProject.points.map(p=>({...fresh(p.name,p.id,p.task,ref),region:p.region}))}
-  else if(ref)for(const p of data.points){
-    if(!p.ref&&originProject.points.some(o=>o.id===p.id&&o.name===p.name&&o.task===p.task))p.ref=ref
-  }
-  data.generalRefLoaded=true
-  await commit()
- }else if(!data)data={name:'新建验收',user:'未填写',sample:false,points:[]}
+ if(originProject&&!data?.pointRefsVersion)await assignReferences()
+ else if(!data)data={name:'新建验收',user:'未填写',sample:false,points:[]}
  $('#nav').innerHTML=btn('manage','<span class="desktop">项目设置</span>','gear','flat','aria-label="项目设置"')+(data.sample&&originProject?.sample?btn('examples','实拍样例','pic'):'')+btn('mobile','手机扫码','qr')+btn('report','进度表','file','primary')
  render()
 }
@@ -790,8 +840,8 @@ function drawList(){
  const list=data.points.filter(p=>(filter==='all'||status(p)===filter||filter==='attention'&&['review','diff'].includes(status(p)))&&[p.name,p.id,p.task].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
  $('#list').innerHTML=list.map(p=>{
  const r=p.result
- return '<article class="card site" data-id="'+esc(p.id)+'"><div class="row">'+btn('detail','<span class="code">'+esc(p.id)+'</span><h3>'+esc(p.name)+'</h3>','','title')+badge(p)+'</div><div class="pair" data-act="detail" style="cursor:pointer">'+fig(p.ref,'效果图 · 示意','','请添加参考图')+fig(p.photo,r?.method==='示例模拟'?'打卡示例':'现场打卡','',r?.remote?'来自施工组汇报':'暂未打卡')+
- '</div><div class="meta">'+esc(p.task)+'</div><div class="row foot">'+btn('detail',r?((Number.isFinite(r.points)?r.points+' 分 · ':r.checks?r.matched+'/'+r.checks.length+' 相符 · ':'')+'查看记录'):'查看要求','more','flat')+btn('snap',r?'重新打卡':'拍照打卡','cam',r?'':'primary')+'</div></article>'
+ return '<article class="card site" data-id="'+esc(p.id)+'"><div class="row">'+btn('detail','<span class="code">'+esc(p.id)+'</span><h3>'+esc(p.name)+'</h3>','','title')+badge(p)+'</div><div class="pair" data-act="detail" style="cursor:pointer">'+pointFigure(p)+fig(p.photo,r?.method==='示例模拟'?'打卡示例':'现场打卡','',r?.remote?'来自施工组汇报':'暂未打卡')+
+ '</div><div class="meta">'+esc(p.task)+'</div><div class="row foot">'+btn(!r&&!p.ref?'edit':'detail',r?((Number.isFinite(r.points)?r.points+' 分 · ':r.checks?r.matched+'/'+r.checks.length+' 相符 · ':'')+'查看记录'):(p.ref?'查看要求':'补充参考图'),'more','flat')+btn('snap',r?'重新打卡':'拍照打卡','cam',r?'':'primary')+'</div></article>'
  }).join('')||'<div class="empty card">当前没有匹配的点位</div>'
 }
 async function photoChange(e){
@@ -806,21 +856,60 @@ async function photoChange(e){
 }
 function detail(p){
  const r=p.result
- openBox(p.id+'　'+p.name,'<div id="inspectionDetail" class="row"><div class="sub">'+esc(p.task)+'</div>'+badge(p)+'</div><div class="pair">'+fig(p.ref,'效果图 · 示意','ref','未设置参考图')+fig(p.photo,r?.ticket?'手机实拍':'现场照片','photo',r?.remote?'内部汇报，无照片':'尚未打卡')+'</div>'+
+ openBox(p.id+'　'+p.name,'<div id="inspectionDetail" class="row"><div class="sub">'+esc(p.task)+'</div>'+badge(p)+'</div><div class="pair">'+pointFigure(p,true)+fig(p.photo,r?.ticket?'手机实拍':'现场照片','photo',r?.remote?'内部汇报，无照片':'尚未打卡')+'</div>'+
  (readyJob(p)?'<div class="evidence"><b>正在核对效果图与实拍图</b><p>请保持本页打开。结果由模型返回，完成后自动更新。</p></div>':r?'<div class="reason '+(r.state==='done'?'':'warn')+'"><b>'+esc(r.method)+(Number.isFinite(r.points)?'　'+(r.method==='人工复核'?'AI 初判 · ':'')+verdict[r.auto||r.state]+' · '+r.points+' 分':'')+(r.score!=null?'　画面相似度 '+r.score+' / 100':'')+'</b><p>'+esc(r.reason)+'</p><small>'+esc(r.user)+'　'+stamp(r.time)+'</small></div>':'<p class="notice">尽量按效果图的机位、构图拍摄。拍完即保存，无需再次提交。</p>')+
  (readyJob(p)?'':evidence(r))+
- '<div class="foot">'+(p.photo&&!readyJob(p)?btn('vision',p.ref?(r?.checks?'重新识别':'AI 识别'):'补充参考图','pic','primary'):'')+(r?.example&&!readyJob(p)?btn('examples','切换样例','pic'):'')+btn('edit','编辑点位','edit')+btn('album','选照片','pic')+btn('snap',r?'复拍':'拍照打卡','cam','primary')+'</div>'+
+ '<div class="foot">'+(p.photo&&p.ref&&!readyJob(p)?btn('vision',r?.checks?'重新识别':'AI 识别','pic','primary'):'')+(r?.example&&!readyJob(p)?btn('examples','切换样例','pic'):'')+btn('edit',p.ref?'编辑点位':'补充参考图','edit')+btn('album','选照片','pic')+btn('snap',r?'复拍':'拍照打卡','cam','primary')+'</div>'+
  (r&&!readyJob(p)?'<label>负责人复核意见<input id="note" maxlength="90" placeholder="例如，背景板未安装到位"></label><div class="audit">'+btn('pass','确认完成','yes','soft')+btn('reject','退回整改','warn','red')+btn('clear','撤回打卡')+'</div>':'')+
  (p.history.length?'<details><summary>操作记录 · '+p.history.length+' 条</summary>'+p.history.map(h=>'<div class="history"><small>'+stamp(h.time)+' · '+esc(h.user)+' · '+esc(h.method)+(h.example?' · '+esc(({wide:'全景',detail:'近景',counter:'待验照片'})[h.example]):'')+(Number.isFinite(h.points)?' · '+h.points+' 分':'')+'</small><p>'+esc(statuses[h.state]||'已撤回')+'　'+esc(h.reason)+'</p></div>').join('')+'</details>':'')+
  '<p class="sub">功能分只衡量可见设施到位情况。造型、精确尺寸与安全需另行验收。照片仅保留最近一次。</p>')
 }
+function attachCrop(){
+ const pane=$('#selectArea')
+ if(!pane)return
+ const img=$('#sceneSource'),rect=$('#chosenArea')
+ let start=null,bounds=null
+ const coord=e=>{
+   const b=img.getBoundingClientRect()
+   return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))]
+ }
+ function move(e){
+   if(!start)return
+   const [x,y]=coord(e)
+   bounds=[Math.min(start[0],x),Math.min(start[1],y),Math.max(start[0],x),Math.max(start[1],y)]
+   const [l,t,r,b]=bounds
+   Object.assign(rect.style,{left:l*100+'%',top:t*100+'%',width:(r-l)*100+'%',height:(b-t)*100+'%'})
+   rect.hidden=false
+ }
+ pane.onpointerdown=e=>{
+   if(e.button!==0||!img.naturalWidth)return
+   e.preventDefault();pane.setPointerCapture(e.pointerId);start=coord(e);move(e)
+ }
+ pane.onpointermove=move
+ pane.onpointercancel=()=>{start=null;rect.hidden=true}
+ pane.onpointerup=e=>{
+   if(!start)return
+   move(e);start=null
+   const next=pointImage(img,bounds)
+   if(!next){rect.hidden=true;return toast('取景范围过小，请放大框选范围')}
+   pending=next
+   $('#refLabel').textContent='已选取当前方案局部，保存后只用于本点位'
+   $('#refFile').value=''
+   $('#refPreview').src=next
+   $('#refPreview').hidden=false
+ }
+}
 function edit(p){
  pending=p?.ref||''
- openBox(p?'编辑点位':'新增点位','<div class="grid2"><label>点位编号<input id="pid" maxlength="20" value="'+esc(p?.id||'')+'" placeholder="P05"></label><label>点位名称<input id="pname" maxlength="40" value="'+esc(p?.name||'')+'" placeholder="签到区"></label></div><label>现场检查项<input id="task" maxlength="110" value="'+esc(p?.task||'')+'" placeholder="签到台、背景板、导视"></label><label>参考效果图 · 示意<input type="file" accept="image/*" id="refFile"></label><p id="refLabel">'+(pending?'已设置参考，选择新图可替换':'暂未添加参考图，打卡后需人工复核')+'</p><div class="foot">'+(p?btn('remove','删除点位','','red'):'')+btn('savePoint','保存点位','yes','primary')+'</div>')
+ openBox(p?'编辑点位':'新增点位','<div class="grid2"><label>点位编号<input id="pid" maxlength="20" value="'+esc(p?.id||'')+'" placeholder="P05"></label><label>点位名称<input id="pname" maxlength="40" value="'+esc(p?.name||'')+'" placeholder="签到区"></label></div><label>现场检查项<input id="task" maxlength="110" value="'+esc(p?.task||'')+'" placeholder="签到台、背景板、导视"></label><label>参考效果图 · 示意<input type="file" accept="image/*" id="refFile"></label><p id="refLabel">'+(pending?'已设置参考，选择新图可替换':'请上传该点位的设计图，未补图时仅保存实拍，等待复核')+'</p>'+
+ '<img id="refPreview" alt="点位示意图预览" '+(pending?'src="'+pending+'"':'hidden')+'>'+
+ (originProject?.ref&&data.name===originProject.name?'<details id="cropEditor"><summary>从本项目效果图中框选</summary><p class="sub">在图上拖出范围。仅选择清晰可见的点位，画面外的点位请单独上传。</p><div id="selectArea"><img id="sceneSource" alt="项目效果图示意" draggable="false" src="'+originProject.ref+'"><i id="chosenArea" hidden></i></div></details>':'')+
+ '<div class="foot">'+(p?btn('remove','删除点位','','red'):'')+btn('savePoint','保存点位','yes','primary')+'</div>')
+ attachCrop()
  $('#refFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return
   const el=$('[data-act=savePoint]');el.disabled=true
-  try{const v=await readPhoto(f);if(el.isConnected){pending=v;$('#refLabel').textContent='已载入 '+f.name}}
+  try{const v=await readPhoto(f);if(el.isConnected){pending=v;$('#refPreview').src=v;$('#refPreview').hidden=false;if($('#chosenArea'))$('#chosenArea').hidden=true;$('#refLabel').textContent='已载入 '+f.name}}
   catch(err){toast(err.message)}finally{el.disabled=false}
  }
 }
@@ -875,7 +964,7 @@ async function baseFile(e){
  validate(points)
  if(!confirm('导入 '+points.length+' 个点位并替换当前项目？本机当前打卡记录将被清除。'))return
  if(sample!==!!originProject?.sample)throw Error("请在对应的模拟或正式项目中导入。");
- stopMobile();endVision();data={name,points,user:data.user,sample,generalRefLoaded:true};await finish(true)
+ stopMobile();endVision();data={name,points,user:data.user,sample,pointRefsVersion:1};await finish(true)
  }catch(err){toast('导入失败 · '+err.message)}
 }
 const exportProgress=()=>({type:'fn28-report',name:data.name,sample:data.sample,rows:data.points.filter(p=>p.result||p.history[0]?.state==='empty').map(p=>({id:p.id,key:matchKey(p),result:p.result||p.history[0]}))})
@@ -1003,7 +1092,7 @@ async function action(a,b){
  if(a==='filter'){filter=b.dataset.val;render()}
  if(a==='detail')detail(p)
  if(a==='snap'||a==='album')$('#'+(a==='snap'?'shot':'album')).click()
- if(a==='zoom')openBox(p.name,'<img class="proof" src="'+p[b.dataset.side]+'"><div class="foot">'+btn('detail','返回比对')+'</div>')
+ if(a==='zoom')openBox(p.name+(b.dataset.side==='ref'?' · 效果图示意':' · 现场打卡'),'<img class="proof" src="'+p[b.dataset.side]+'"><div class="foot">'+btn('detail','返回比对')+'</div>')
  if(a==='report')report()
  if(a==='manage')manage()
  if(a==='add'){activeId='';edit(null)}
@@ -1031,7 +1120,7 @@ async function action(a,b){
  if(a==='saveSetting'||a==='new'){
   const name=$('#projectTitle').value.trim(),user=$('#operator').value.trim()
   if(!name||!user)throw Error('请填写项目名和班组')
-  if(a==='new'){if(!confirm('新建空项目并移除当前本机项目记录？'))return;stopMobile();endVision();data={name,user,sample:false,points:[],generalRefLoaded:true}}
+  if(a==='new'){if(!confirm('新建空项目并移除当前本机项目记录？'))return;stopMobile();endVision();data={name,user,sample:false,points:[],pointRefsVersion:1}}
   else Object.assign(data,{name,user})
   await finish(true)
  }
