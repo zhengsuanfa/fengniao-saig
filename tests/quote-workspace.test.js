@@ -107,11 +107,11 @@ test("同张单切换计价和税率，合计与项目预算同步，含税价�
   assert.equal(data.kind, "gross");
   assert.equal(data.rate, "6");
   for (const [kind, rate, net, tax, total] of [
-    ["gross", "6", 9132075, 547925, 9680000],
-    ["gross", "0", 9680000, 0, 9680000],
-    ["net", "6", 9680000, 580800, 10260800],
-    ["net", "3", 9680000, 290400, 9970400],
-    ["net", "100", 9680000, 9680000, 19360000],
+    ["gross", "6", 9358491, 561509, 9920000],
+    ["gross", "0", 9920000, 0, 9920000],
+    ["net", "6", 9920000, 595200, 10515200],
+    ["net", "3", 9920000, 297600, 10217600],
+    ["net", "100", 9920000, 9920000, 19840000],
   ]) {
     const project = updateProjectQuote(source, { ...data, kind, rate }, basis);
     const saved = projectQuote(JSON.parse(JSON.stringify(project))).data;
@@ -199,4 +199,72 @@ test("一次只生成一张 Excel 报价单，带可改税率和联动公式，�
   }
   const bad = sample("review");
   assert.match(strFromU8(unzipSync(quoteWorkbook(bad, audit(bad)))["xl/worksheets/sheet1.xml"]), /待复核/);
+});
+
+test("人民币大写按金额核对：合法写法差异不报错，单位错乱判为无法识别", () => {
+  const { readWords } = module.exports;
+  for (const [text, cents] of [
+    ["壹拾万壹仟陆佰元整", 10160000n],
+    ["拾万壹仟陆佰元整", 10160000n],
+    ["人民币壹拾万零壹仟陆佰圆正", 10160000n],
+    ["壹仟零伍元伍分", 100505n],
+    ["壹仟零伍元零伍分", 100505n],
+    ["伍仟柒佰伍拾元玖角肆分", 575094n],
+    ["零元伍角", 50n],
+    ["壹亿零贰拾万元整", 10020000000n],
+  ]) assert.equal(readWords(text), cents, text);
+  for (const text of ["壹拾佰元整", "壹贰元整", "壹万壹亿元", "十万元整", ""]) assert.equal(readWords(text), null, text);
+  // 跳过数位却没写“零”、中间省略“壹拾”的写法有歧义，不认。
+  for (const text of ["壹佰伍元", "伍万伍元", "壹仟零拾元", "壹佰拾元", "壹仟伍拾元", "壹万伍佰元整", "壹亿伍元"]) assert.equal(readWords(text), null, text);
+  for (const [text, cents] of [["壹佰零伍元", 10500n], ["伍万零伍元", 5000500n], ["壹仟零壹拾元", 101000n], ["壹万零伍佰元整", 1050000n]])
+    assert.equal(readWords(text), cents, text);
+  // 本工具写出的大写必须都能原样读回。
+  const { yuan } = module.exports;
+  const values = [0n, 5n, 50n, 100n, 10500n, 100500n, 101000n, 1000000n, 1000500n, 10000000n, 10000100n, 99999999999999n, 100000000000n, 10000000001n];
+  for (let i = 0; i < 3000; i++) values.push(BigInt(Math.floor(Math.random() * 10 ** (1 + (i % 13)))));
+  for (const v of values) assert.equal(readWords(yuan(v)), v, yuan(v));
+  const doc = { ...sample("correct"), words: "人民币拾万壹仟陆佰圆正" };
+  assert.ok(audit(doc).ok);
+});
+
+test("导师改出五处错漏（数量、单价、删行、规格、大写），逐处定位且不重复计数", () => {
+  const doc = sample("correct");
+  assert.ok(audit(doc).ok);
+  row(doc, "chair").qty = "200";
+  row(doc, "lights").price = "880.00";
+  doc.rows = doc.rows.filter((r) => r.sku !== "reg");
+  row(doc, "deck").spec = "12 × 4 × 0.4 m";
+  doc.words = "壹拾万零陆佰元整";
+  const result = audit(doc);
+  // 五处改动各报一处；原单小写未改，与重算合计不符，另报一处“小写不一致”。没有“清单外”重复计数。
+  const kinds = Array.from(result.issues, (it) => it.kind).sort();
+  assert.deepEqual(kinds, ["单价差异", "大写不一致", "小写不一致", "数量差异", "漏报", "规格差异"].sort());
+  let fixed = doc;
+  // 逐条点“修正 / 补回”，行改对后原单小写自然一致。
+  for (let n = 0; n < 8 && audit(fixed).issues.length; n++) fixed = correct(fixed, audit(fixed).issues[0]);
+  assert.ok(audit(fixed).ok);
+  // 改点位同样只报一处
+  const moved = sample("correct");
+  row(moved, "side").point = "C";
+  assert.deepEqual(Array.from(audit(moved).issues, (it) => [it.kind, it.want]), [["点位差异", "D"]]);
+});
+
+test("原单税额独立核对：按含税总额直接乘税率、改税率都能查出", () => {
+  const doc = { ...sample("correct"), taxed: "5750.94" };
+  assert.ok(audit(doc).ok);
+  const wrong = audit({ ...doc, taxed: "6096.00" });
+  assert.equal(wrong.issues[0].kind, "税额不一致");
+  assert.match(wrong.issues[0].why, /含税总额乘税率/);
+  const rate = audit({ ...doc, rate: "3" });
+  assert.ok(rate.issues.some((it) => it.kind === "税额不一致" && /按 3% 应为 ¥2,959.22/.test(it.why)));
+  assert.equal(correct({ ...doc, taxed: "6096.00" }, wrong.issues[0]).taxed, "5750.94");
+});
+
+test("合计未算出时仍直接比对原单大小写", () => {
+  const doc = { ...sample("correct"), rate: "", written: "101600.00", words: "壹拾万零陆佰元整" };
+  const result = audit(doc);
+  const it = result.issues.find((x) => x.kind === "大小写不一致");
+  assert.ok(it);
+  assert.match(it.why, /相差 ¥1,000.00/);
+  assert.equal(it.want, "壹拾万壹仟陆佰元整");
 });

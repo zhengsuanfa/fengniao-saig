@@ -35,6 +35,37 @@
         align-items: center;
         gap: 10px;
       }
+      #steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        list-style: none;
+        padding: 0;
+        margin: 12px 0;
+        counter-reset: step;
+      }
+      #steps li {
+        counter-increment: step;
+        background: white;
+        border-radius: 10px;
+        padding: 8px 6px;
+        font-size: 13px;
+        line-height: 1.35;
+        text-align: center;
+      }
+      #steps li::before {
+        content: counter(step);
+        display: block;
+        margin: 0 auto 4px;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        border-radius: 50%;
+        background: #0a57f6;
+        color: white;
+        font-weight: 650;
+        font-size: 12px;
+      }
       header {
         font-weight: 650;
         font-size: 16px;
@@ -175,6 +206,11 @@
       </header>
       <h1 id="project">连接工作台中…</h1>
       <p id="intro"></p>
+      <ol id="steps" aria-label="打卡三步">
+        <li>找到点位<br />点「拍照打卡」</li>
+        <li>对准点位<br />拍一张</li>
+        <li>点「使用照片」<br />自动上传</li>
+      </ol>
       <input
         type="text"
         id="operator"
@@ -259,7 +295,7 @@
         $("intro").textContent += v.ai
           ? " · 项目已启用云端 AI 双图识别，请避免拍到人脸和无关资料。"
           : " · 照片仅传至项目电脑。";
-        notice("选择点位拍照，确认照片后将自动上传。");
+        notice("三步打卡：点位卡片上点「拍照打卡」→ 拍照 → 确认使用照片，自动上传到项目电脑。");
         for (const p of v.points) {
           const article = document.createElement("article");
           article.innerHTML =

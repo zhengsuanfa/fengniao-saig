@@ -205,11 +205,14 @@ function printBatch(dir) {
     const count = (pdf.match(/^[\d.]+ [\d.]+ m [\d.]+ [\d.]+ l S$/gm) || [])
       .length;
     const [id, name] = subject.split(/\s+\/\s+/);
-    const ppi = Number(subject.match(/(\d+) PPI$/)?.[1] || 0);
+    // 新版标注带材质门槛“120 PPI ≥ 72”；旧版只有“360 PPI”，按纸品 300 核对。
+    const level = subject.match(/(\d+) PPI(?: ≥ (\d+))?$/);
+    const ppi = Number(level?.[1] || 0);
+    const need = Number(level?.[2] || 300);
     const ok =
       file === id + ".pdf" &&
       count === 8 &&
-      ppi >= 300 &&
+      ppi >= need &&
       margins.every((m) => m === margins[0] && m > 0) &&
       t[2] > t[0] &&
       t[3] > t[1];
@@ -218,7 +221,7 @@ function printBatch(dir) {
       name,
       f(t[2] - t[0]) + " × " + f(t[3] - t[1]),
       [...new Set(margins)].join(" / "),
-      ppi,
+      ppi + " / " + need,
       count,
       ok ? "一致" : "待核",
     ];
@@ -231,7 +234,7 @@ function printBatch(dir) {
       ["成品文件", rows.length + " 份"],
       ["规则一致", passed + " 份"],
       ["待核", rows.length - passed + " 份"],
-      ["最低标注分辨率", Math.min(...rows.map((r) => r[4])) + " PPI"],
+      ["低于材质门槛", rows.filter((r) => { const [a, b] = String(r[4]).split(" / ").map(Number); return a < b; }).length + " 份"],
     ],
     section: "成品明细",
     description: "读取成品框与出血框，长度单位为毫米",
@@ -240,7 +243,7 @@ function printBatch(dir) {
       "物料",
       "净尺寸",
       "单边出血",
-      "标注 PPI",
+      "PPI / 门槛",
       "裁切线",
       "核对",
     ],

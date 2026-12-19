@@ -21,8 +21,10 @@ test("核对图纸点位、客户自带项与位置约束",()=>{
  assert.equal(p.site.vip,18);
  assert.equal(g.zones.filter(z=>z.id.startsWith("E")).length,4);
  assert(g.zones.slice(4).every(z=>z.x>=20&&z.y>4.5&&z.y+z.d<14.5));
- assert.equal(inspectionSeed(p).points.length,10);
- assert.equal(quoteSeed(p).rows.length,13);
+ const ids=inspectionSeed(p).points.map(v=>v.id);
+ assert.ok(["E-01-1","E-01-2","E-01-3","E-01-4","R-01"].every(id=>ids.includes(id)));
+ assert.equal(ids.length,26);
+ assert.equal(quoteSeed(p).rows.length,14);
  const booked=bill(p).goods.filter(r=>r.supplied);
  assert.deepEqual(booked.map(v=>[v.q,v.cost]),[[2,0],[4,0]]);
  assert.equal(bill({...p,prices:{tables:100}}).list.at(-1).cost,0);
@@ -31,18 +33,31 @@ test("核对图纸点位、客户自带项与位置约束",()=>{
  assert.notEqual(signature(p),signature({...p,positions:{E1:[-1,0]}}));
  assert.deepEqual(siteFacts({columns:[["1",5,1]],camera:[-1,5,1100,0]}),{});
 });
-test("报价未齐禁止计算总价，导入含税表后精确复核，拒绝错单位",()=>{
+test("新方案默认按示例价格表出报价，编号贯通四个模块",()=>{
+ assert.equal(p.priceBook,"sample");
  const q=bill(p);
+ assert.equal(q.missing.length,0);
+ assert.equal(q.rate,"6");
+ assert.equal(q.total,10400000);
+ assert.equal(quoteSeed(p).rates[0].price,"12800.00");
+ assert.equal(quoteSeed(p).written,"104000.00");
+ assert.deepEqual(q.list.slice(0,3).map(v=>[v.code,v.point]),[["F-01","F"],["A-01","A"],["B-01","B"]]);
+ assert.equal(quoteSeed(p).rows.find(r=>r.sku==="chair").point,"S");
+ assert.equal(quoteSeed(p).rows.find(r=>r.sku==="design").point,"全场");
+});
+test("未选价格表的旧项目禁止计算总价，导入含税表后精确复核，拒绝错单位",()=>{
+ const legacy={...p,priceBook:undefined};
+ const q=bill(legacy);
  assert.equal(q.total,null);
- assert.equal(q.missing.length,11);
- assert.equal(quoteSeed(p).written,"");
- assert.equal(quoteSeed(p).rates[0].price,"");
- const rates=[12800,200,600,800,900,3300,50,2400,6000,1500,3000];
+ assert.equal(q.missing.length,12);
+ assert.equal(quoteSeed(legacy).written,"");
+ assert.equal(quoteSeed(legacy).rates[0].price,"");
+ const rates=[12800,200,600,800,900,3300,50,2400,6000,2400,1500,3000];
  const csv=rateTemplate(q.list).split("\r\n").map((row,i)=>i?row+rates[i-1]:row).join("\r\n");
- const priced={...p,prices:readRates(csv,q.list)};
- assert.equal(bill(priced).total,10160000);
- assert.equal(bill(priced).balance,340000);
- assert.equal(quoteSeed(priced).written,"101600.00");
+ const priced={...legacy,prices:readRates(csv,q.list)};
+ assert.equal(bill(priced).total,10400000);
+ assert.equal(bill(priced).balance,100000);
+ assert.equal(quoteSeed(priced).written,"104000.00");
  assert.throws(()=>readRates(csv.replace("㎡","项"),q.list));
  assert.throws(()=>readRates(csv.replace("12800","-5"),q.list));
  assert.throws(()=>readRates(csv.replace("12800","1.999"),q.list));

@@ -1,6 +1,6 @@
 // Normalized image coordinates. Only these two unmodified demo scenes use fixed views.
 // The PRISM entrance and photo wall are separate approved demo renderings.
-const demoViews = {
+export const demoViews = {
   A: {
     A: [0, 0, 1, 1],
     B: [0.289, 0.428, 0.726, 0.638],

@@ -1,6 +1,7 @@
 import { Gripper } from "./home/Resize";
 import React from "react";
 import { bill, plan, money, fmt } from "./engine";
+import { printItems } from "./printItems.js";
 
 export function Logo() {
   return (
@@ -20,17 +21,51 @@ export function Logo() {
     </svg>
   );
 }
+// 印刷制作件：由方案物料生成，编号挂在所属物料下，与「印刷出件」逐件对应。
+export function PrintList({ p, onOpen }) {
+  const items = printItems(p);
+  const owner = Object.fromEntries(bill(p).list.map((v) => [v.code, v.name.replace(/^[A-Z][0-9]* · /, "")]));
+  return (
+    <section className="print-list">
+      <div className="bar minor">
+        <h3>印刷制作件 <span className="tag">{items.length} 件</span></h3>
+        {onOpen && <button className="link" onClick={onOpen}>去印刷出件</button>}
+      </div>
+      <table className="grid coded">
+        <thead>
+          <tr>{["编号", "名称", "成品尺寸 mm", "出血", "材质", "数量", "计入"].map((h) => <th key={h}>{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {items.map((x) => (
+            <tr key={x.id}>
+              <td className="code">{x.id}</td>
+              <td>{x.name}</td>
+              <td>{x.w} × {x.h}</td>
+              <td>{x.b} mm</td>
+              <td>{x.mat}</td>
+              <td>{x.qty}</td>
+              <td>{x.parent} {owner[x.parent]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+// 展示与导出按物料编号排序，计价顺序保持不变。
+export const byCode = (rows) =>
+  [...rows].sort((a, b) => a.code.localeCompare(b.code, "en"));
 export function Goods({ p, onQuantity, quote = false, change, resize = false }) {
   const labels = quote
     ? ["项目", "用量依据", "数量", "单价（元）", "小计（元）"]
-    : ["项目", "尺寸 / 规格", "材质 / 配置", "数量"];
+    : ["编号", "项目", "尺寸 / 规格", "材质 / 配置", "数量"];
   const [widths, setWidths] = React.useState({});
   function resizeColumn(index, width) {
     setWidths((old) => ({ ...old, [index]: width }));
   }
   const { list, goods, total } = bill(p);
   return (
-    <table className="grid">
+    <table className={quote ? "grid" : "grid coded"}>
       <thead>
         <tr>
           {labels.map((label, index) => (
@@ -58,8 +93,9 @@ export function Goods({ p, onQuantity, quote = false, change, resize = false }) 
         </tr>
       </thead>
       <tbody>
-        {(quote ? list : goods).map((v) => (
+        {(quote ? list : byCode(goods)).map((v) => (
           <tr key={v.id}>
+            {!quote && <td className="code">{v.code}</td>}
             <td>{v.name}</td>
             <td>{v.spec}</td>
             {!quote && <td>{v.mat}</td>}
@@ -159,7 +195,7 @@ export const warning = (p) =>
 export function csv(p, type) {
   const { goods } = bill(p),
     head = type === "物料清单"
-          ? ["项目", "规格", "材质", "数量", "单位"]
+          ? ["物料编号", "点位", "项目", "规格", "材质", "数量", "单位"]
           : [
               "对象",
               "横坐标 X (m)",
@@ -169,7 +205,7 @@ export function csv(p, type) {
               "高 (m)",
             ];
   const rows = type === "物料清单"
-        ? goods.map((v) => [v.name, v.spec+(v.suggested?"（建议用量，待核）":""), v.mat, v.q, v.unit])
+        ? [...byCode(goods).map((v) => [v.code, v.point, v.name, v.spec+(v.suggested?"（建议用量，待核）":""), v.mat, v.q, v.unit]), ...printItems(p).map((x) => [x.id, x.parent, x.name, x.w + " × " + x.h + " mm，出血 " + x.b + " mm", x.mat, x.qty, "件"])]
         : [
             ...plan(p).zones.map((z) => [
               z.id + " " + z.label,

@@ -485,6 +485,7 @@ dialog:has(.examples),dialog:has(.evidence.weighted){width:min(820px,95vw)}
 figure.locator span{background:#e9f0ff;color:#1b54af;bottom:3px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap}
 #modal figure.locator{cursor:pointer}
 #refPreview{display:block;max-width:100%;max-height:140px;margin:10px auto;border-radius:7px}
+.summary tr.removed{opacity:.55}
 #selectArea{margin:10px 0;position:relative;overflow:hidden;border-radius:8px;cursor:crosshair;touch-action:none;user-select:none}
 #selectArea img{width:100%;display:block;pointer-events:none}
 #chosenArea{position:absolute;pointer-events:none;border:2px solid white;outline:2px solid #135bf4;box-shadow:0 0 0 900px #0e1e3a80}
@@ -544,8 +545,9 @@ const safeName=v=>v.replace(/[^\w\u4e00-\u9fff-]+/g,'_').slice(0,60)
 const stamp=t=>new Date(t).toLocaleString('zh-CN',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
 const tag=s=>'<span class="tag '+(s==='done'?'':s==='empty'?'wait':'warn')+'">'+(s==='done'?icon('yes'):'')+statuses[s]+'</span>'
 function snapshot(d){
- let all=d.points.length,done=0,empty=0,diff=0,review=0
- for(const p of d.points){switch(status(p)){case 'done':done++;break;case 'empty':empty++;break;case 'review':review++;break;case 'diff':diff++;break}}
+ const live=d.points.filter(p=>!p.removed)
+ let all=live.length,done=0,empty=0,diff=0,review=0
+ for(const p of live){switch(status(p)){case 'done':done++;break;case 'empty':empty++;break;case 'review':review++;break;case 'diff':diff++;break}}
  return {all,done,empty,diff,review,percent:all?Math.round(done/all*100):0}
 }
 function fresh(name,id,task,ref=''){return {id,name,task,ref,photo:'',result:null,history:[]}}
@@ -597,6 +599,7 @@ function readyJob(p){
 }
 function badge(p){
  const j=readyJob(p)
+ if(p.removed&&!j)return '<span class="tag wait">方案已移除</span>'
  if(!j)return tag(status(p))
  return '<span class="tag visionBusy"><i></i>'+(j.start?'AI 识别中 <time data-start="'+j.start+'">'+Math.floor((Date.now()-j.start)/1000)+'s</time>':'排队中')+'</span>'
 }
@@ -634,40 +637,61 @@ function evidence(r){
  '<p><b>建议</b>　'+esc(r.action)+'</p></section>'
 }
 let examples=[]
+// 模拟另一次拍摄：轻微旋转、取景偏移、曝光与对比变化。仅用于示例照片，标注“模拟”。
+async function simulateShot(x){
+ const img=await imageFrom(x.src)
+ const [l,t,r,b]=validRegion(x.region)?x.region:[0,0,1,1]
+ const W=img.naturalWidth*(r-l),H=img.naturalHeight*(b-t),k=Math.min(1,1280/W)
+ const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k)
+ const g=c.getContext('2d')
+ g.filter='brightness(1.08) contrast(.92) saturate(.92)'
+ g.translate(c.width/2,c.height/2);g.rotate(-1.5*Math.PI/180);g.scale(1.07,1.07);g.translate(-c.width*.48,-c.height*.485)
+ g.drawImage(img,l*img.naturalWidth,t*img.naturalHeight,W,H,0,0,c.width,c.height)
+ return c.toDataURL('image/jpeg',.88)
+}
+const exampleLabel={wide:'全景',detail:'近景',counter:'待验照片',empty:'空场',wrong:'拍错点位',mock:'模拟完工'}
 async function openExamples(){
  if(!data.sample||!originProject?.sample)return
- openBox('28 题 · 项目实拍样例','<div class="examples">正在读取本机照片…</div>')
+ openBox('28 题 · 示例照片','<div class="examples">正在准备示例照片…</div>')
  const box=$('.examples')
+ const card=x=>{
+  const p=point(x.point)
+  const last=p?.history.find(h=>h.example===x.key)
+  const label=last?.checks?'上次 '+(Number.isFinite(last.points)?last.points+' 分 · '+verdict[last.auto||last.state]:statuses[last.state]):last?(last.method+(last.score!=null?' · '+last.score+' 分':'')+' · '+statuses[last.state]):'待识别'
+  return '<article><img src="'+x.src+'" alt="'+esc(x.title)+'"><h3>'+esc(x.title)+'</h3><p>'+esc(label)+'</p>'+
+   btn('useExample','用于 '+esc(x.point+' '+(p?.name||'')),'pic','primary','data-key="'+x.key+'"')+'</article>'
+ }
+ examples=[]
+ try{
+  for(const x of originProject.samples||[])examples.push({...x,src:await simulateShot(x),builtIn:true})
+ }catch{}
+ if(!box.isConnected||!modal.open)return
+ box.innerHTML=examples.map(card).join('')
+ box.insertAdjacentHTML('afterend','<p class="notice">示例照片由示例场地原照或效果图模拟拍摄，仅用于演示本机比对：空场应判“明显不符”，拍错点位应提示复拍，模拟完工应转负责人确认。仅限项目内部。</p>')
  try{
    const v=await askWorkbench({action:'examples',sample:true},10000)
    if(!box.isConnected||!modal.open)return
-   examples=v.photos
-   box.innerHTML=examples.map(x=>{
-    const p=point(x.point)
-    const last=p?.history.find(h=>h.example===x.key)
-    const label=last?.checks?'上次 '+(Number.isFinite(last.points)?last.points+' 分 · '+verdict[last.auto||last.state]:statuses[last.state]):last?.method||'待识别'
-    return '<article><img src="'+x.src+'" alt="'+esc(x.title)+'"><h3>'+esc(x.title)+'</h3><p>'+esc(label)+'</p>'+
-      btn('useExample','识别'+esc(p?.name||x.point),'pic','primary','data-key="'+x.key+'"')+'</article>'
-   }).join('')
-   box.insertAdjacentHTML('afterend','<p class="notice">仅限项目内部。选择照片会更新对应模拟点位，并用当前效果图和实拍重新识别。两个机位共用主舞台，保留最近一次照片，历次分数可在操作记录查看。</p>')
- }catch(err){box.className='notice';box.textContent=err.message}
+   examples.push(...v.photos)
+   box.innerHTML=examples.map(card).join('')
+ }catch{}
+ if(!examples.length){box.className='notice';box.textContent='本项目没有示例照片，请从点位中拍照或选择照片。'}
 }
 async function useExample(key){
  const x=examples.find(x=>x.key===key)
  if(!data.sample||!originProject?.sample||!x)return
  const p=point(x.point)
- if(!p||!(x.point==='A'?/舞台/:/签到|报到|注册/).test(p.name))return toast('原点位已变更，请恢复模拟点位或手动上传')
+ if(!p||p.removed||!x.builtIn&&!(x.point[0]==='A'?/舞台/:/签到|报到|注册/).test(p.name))return toast('原点位已变更，请恢复模拟点位或手动上传')
  if(readyJob(p))return toast('该点位仍在识别中，请稍后再试')
  activeId=p.id;filter='all';query=''
  if(writing)return
  writing=true;document.body.inert=true
  try{
    modal.close()
-   await record(p,x.src,null,key)
+   await record(p,x.src,null,key,x.builtIn?'模拟照片':'')
    await commit()
    render();detail(p)
  }finally{document.body.inert=false;writing=false}
- await allowVision(p)
+ if(!x.builtIn)await allowVision(p)
 }
 function checkSite(p,session=visionSession,source=null){
  if(!p.photo||!p.ref||!session||readyJob(p))return
@@ -704,8 +728,10 @@ function checkSite(p,session=visionSession,source=null){
    }
  }).catch(()=>toast('验收结果未能更新，请检查本机存储'))
 }
+let aiDown=false
 async function allowVision(p=null){
  if(p&&!p.ref)return edit(p)
+ if(p&&aiDown&&!visionSession)return detail(p)
  if(!p&&mobile)return startMobile()
  if(!p&&!data.points.length)return toast('请先添加或导入验收点位')
  if(visionSession)return p?checkSite(p):startMobile(visionSession)
@@ -728,7 +754,7 @@ async function allowVision(p=null){
     else startMobile(visionSession)
    }
    $('#modal .foot').append(b)
- }catch(err){if(gate.isConnected)gate.textContent=err.message+'。仍可保留照片进行人工验收。'}
+ }catch(err){aiDown=true;if(gate.isConnected)gate.textContent=err.message+'。已用本机画面比对给出初判，可由负责人复核。'}
 }
 function endVision(){
  visionSession=null
@@ -744,13 +770,93 @@ if(window.frameElement)new MutationObserver(()=>{
  }
 }).observe(window.frameElement,{attributes:true,attributeFilter:['hidden']})
 
+// p.result 是当前结论（可能来自复核人或 AI），p.shot 是最近一次现场打卡（师傅与时间），两者分开记录，
+// 复核不会改写打卡人和打卡时间。
 function log(p,result,operator=data.user){
  p.result={...result,user:operator,time:Date.now()}
  p.history.unshift({...p.result});p.history=p.history.slice(0,20)
 }
-async function record(p,src,phone,example){
+const SHOT=/打卡|上传|样例|模拟照片/
+const shotOf=p=>p.shot||(p.photo||p.result?.remote?p.history.find(h=>SHOT.test(h.method)||/汇报/.test(h.method)):null)
+const reviewOf=p=>{const r=p.result;return r&&!SHOT.test(r.method)?{user:/AI/.test(r.method)?'AI · '+(r.model||'视觉模型'):/本机画面/.test(r.method)?'本机比对（初判）':r.user,time:r.time,method:r.method}:null}
+async function record(p,src,phone,example,label){
  p.photo=src
- log(p,{state:'review',reason:!p.ref?'缺少参考效果图，请编辑点位补图后识别。':'现场照片已收到，尚未完成模型核对。',example,method:phone?'手机打卡':example?'项目实拍样例':'本机上传',ticket:phone?.ticket},phone?.user||data.user)
+ const method=phone?'手机打卡':label||(example?'项目实拍样例':'本机上传')
+ p.shot={user:phone?.user||data.user,time:Date.now(),method}
+ log(p,{state:'review',reason:!p.ref?'缺少参考效果图，请编辑点位补图后识别。':'现场照片已收到，尚未完成模型核对。',example,method,ticket:phone?.ticket},p.shot.user)
+ if(p.ref)await localCheck(p).catch(()=>{})
+}
+// 本机画面比对：没有模型时也能给出“明显不符”初判。只看颜色分布、构图、明暗结构、细节与色彩丰富度，
+// 图片不离开本机。相似不等于完成，完成仍由负责人确认；配置模型后 AI 结果会覆盖本初判。
+const looks=new Map()
+async function look(src){
+ if(looks.has(src))return looks.get(src)
+ const img=await imageFrom(src),W=64,H=48,n=W*H
+ const mid=document.createElement('canvas');mid.width=256;mid.height=192
+ const mg=mid.getContext('2d');mg.imageSmoothingQuality='high';mg.drawImage(img,0,0,256,192)
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(mid,0,0,W,H)
+ const px=g.getImageData(0,0,W,H).data
+ const hist=new Float64Array(28),grid=new Float64Array(144),gray=new Float64Array(n),pool=new Float64Array(192)
+ let rgS=0,rgQ=0,ybS=0,ybQ=0
+ for(let i=0;i<n;i++){
+  const r=px[i*4]/255,gg=px[i*4+1]/255,b=px[i*4+2]/255
+  const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),d=mx-mn,sat=mx>0?d/mx:0
+  let h=0
+  if(d>1e-6){h=mx===r?(gg-b)/d:mx===gg?2+(b-r)/d:4+(r-gg)/d;h=((h/6)%1+1)%1}
+  if(sat>.22&&mx>.12)hist[(Math.floor(h*12)%12)*2+(sat>.55?1:0)]++
+  else hist[24+Math.min(Math.floor(mx*4),3)]++
+  const x=i%W,y=(i/W)|0,k=((y>>3)*8+(x>>3))*3
+  grid[k]+=r/64;grid[k+1]+=gg/64;grid[k+2]+=b/64
+  gray[i]=.299*r+.587*gg+.114*b
+  pool[(y>>2)*16+(x>>2)]+=gray[i]/16
+  const rg=r-gg,yb=.5*(r+gg)-b;rgS+=rg;rgQ+=rg*rg;ybS+=yb;ybQ+=yb*yb
+ }
+ for(let i=0;i<28;i++)hist[i]/=n
+ let gx=0,gy=0
+ for(let y=0;y<H;y++)for(let x=0;x<W-1;x++)gx+=Math.abs(gray[y*W+x+1]-gray[y*W+x])
+ for(let y=0;y<H-1;y++)for(let x=0;x<W;x++)gy+=Math.abs(gray[(y+1)*W+x]-gray[y*W+x])
+ const rgM=rgS/n,ybM=ybS/n
+ const col=Math.hypot(Math.sqrt(Math.max(rgQ/n-rgM*rgM,0)),Math.sqrt(Math.max(ybQ/n-ybM*ybM,0)))+.3*Math.hypot(rgM,ybM)
+ const f={hist,grid,pool,grad:gx/(H*(W-1))+gy/((H-1)*W),col}
+ if(looks.size>60)looks.clear()
+ looks.set(src,f)
+ return f
+}
+function likeness(a,b){
+ let hs=0,gd=0
+ for(let i=0;i<28;i++)hs+=Math.sqrt(a.hist[i]*b.hist[i])
+ for(let i=0;i<48;i++)gd+=Math.hypot(a.grid[i*3]-b.grid[i*3],a.grid[i*3+1]-b.grid[i*3+1],a.grid[i*3+2]-b.grid[i*3+2])/48
+ const mean=v=>v.reduce((x,y)=>x+y,0)/v.length,ma=mean(a.pool),mb=mean(b.pool)
+ let sab=0,saa=0,sbb=0
+ for(let i=0;i<192;i++){const u=a.pool[i]-ma,v=b.pool[i]-mb;sab+=u*v;saa+=u*u;sbb+=v*v}
+ const corr=saa&&sbb?sab/Math.sqrt(saa*sbb):0
+ const lay=Math.exp(-gd/.18),det=Math.min(a.grad,b.grad)/Math.max(a.grad,b.grad,1e-6),col=Math.min(a.col,b.col)/Math.max(a.col,b.col,1e-6)
+ return {score:Math.round(100*(.35*hs+.2*lay+.2*Math.max(corr,0)+.1*det+.15*col)),hs,lay,corr,det,col}
+}
+async function localCheck(p){
+ const ref=await look(p.ref),shot=await look(p.photo),own=likeness(ref,shot)
+ // 与其他区域的示意图比，判断是否拍错点位（同区域点位共用一张示意图，跳过）。
+ let other=null
+ const seen=new Set([p.ref])
+ for(const o of data.points){
+  if(o.removed||!o.ref||seen.has(o.ref))continue
+  seen.add(o.ref)
+  const m=likeness(await look(o.ref),shot)
+  if(!other||m.score>other.score)other={...m,point:o}
+ }
+ const wrong=other&&other.score>=70&&other.score-own.score>=15
+ const far=own.score<52||own.hs<.85&&own.lay<.2
+ const why=[]
+ if(own.col<.5)why.push(shot.col<ref.col?'色彩明显偏灰淡，主画面、灯光或装饰可能未到位':'色彩明显偏艳，可能拍到其他画面')
+ if(own.hs<.75)why.push('主色调与效果图不同')
+ if(own.lay<.15&&own.corr<.3)why.push('构图与明暗分布差异大')
+ if(own.det<.6)why.push(shot.grad<ref.grad?'画面细节偏少，可能是空场或未完工':'画面杂乱，可能有遮挡或堆料')
+ const state=wrong||far?'diff':'review'
+ const reason=wrong?'实拍更像「'+other.point.id+' '+other.point.name+'」的效果图（'+other.score+' 分，本点位 '+own.score+' 分），疑似拍错点位，请到正确位置复拍。':
+  far?'与效果图差异明显：'+(why.join('；')||'整体画面不符')+'。请核对现场后整改或复拍。':
+  own.score>=75?'与效果图整体一致，请负责人对照确认完成。':'与效果图部分相似，请负责人对照确认。'
+ log(p,{state,auto:state,method:'本机画面比对',score:own.score,reason:reason+'（本机初判，照片不上传）',example:p.result?.example,ticket:p.result?.ticket},p.shot?.user||data.user)
 }
 // The thumbnail, zoom view, model request and exported point package all use p.ref.
 // The floor locator is a separate UI aid and must never become visual evidence.
@@ -772,7 +878,7 @@ async function assignReferences(){
  const scene=originProject.ref?await imageFrom(originProject.ref).catch(()=>null):null
  const full=data?pointImage(scene):null
  if(!data)data={
-   name:originProject.name,user:'未填写',sample:originProject.sample,
+   name:originProject.name,user:'未填写',sample:originProject.sample,layout:originProject.layout,
    points:originProject.points.map(p=>fresh(p.name,p.id,p.task))
  }
  for(const p of data.points){
@@ -780,11 +886,12 @@ async function assignReferences(){
    if(!o)continue
    // Older releases stored the same re-encoded panorama at every point.
    // Only replace that exact default. Preserve manual uploads and local edits.
-   if(p.ref&&p.ref!==full&&p.ref!==originProject.ref)continue
+   if(p.ref&&!p.refAuto&&p.ref!==full&&p.ref!==originProject.ref)continue
    const own=o.ref?await imageFrom(o.ref).catch(()=>null):null
    const next=own?pointImage(own):pointImage(scene,o.region||null)
    const changed=p.ref!==next
    p.ref=next
+   p.refAuto=!!next
    p.region=next&&!own?o.region:null
    if(changed&&p.result&&p.result.method!=='人工复核'){
      log(p,{state:'review',method:'更新点位参考',reason:next?
@@ -815,11 +922,37 @@ function pointFigure(p,zoom=false){
  originProject.points.filter(o=>o!==zone&&o.footprint).map(box).join('')+box(zone)+
  '<circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#135bf4" fill-opacity=".18"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#135bf4" stroke="white"/></g></svg><span>平面定位 · 待补图</span></figure>'
 }
+// 方案改了布局、人数或选配：按点位编号同步，保留已有打卡；规格变了的点位转“待复核”，
+// 方案里删掉但已有记录的点位标为“方案已移除”，不计入完成度。
+function syncPlan(){
+ const before=new Map(data.points.map(p=>[p.id,p])),next=[]
+ let changed=0,added=0,removed=0
+ for(const o of originProject.points){
+   const p=before.get(o.id)
+   before.delete(o.id)
+   if(!p){next.push(fresh(o.name,o.id,o.task));added++;continue}
+   p.removed=false
+   if(p.task!==o.task||p.name!==o.name){
+     const old=p.task
+     Object.assign(p,{name:o.name,task:o.task})
+     if(p.refAuto){p.ref='';p.refAuto=false}
+     if(p.result){changed++;log(p,{...p.result,state:'review',method:'方案调整',reason:'方案已调整，原要求「'+old+'」，请按新要求复核。'},'系统')}
+   }
+   next.push(p)
+ }
+ for(const p of before.values()){
+   if(p.manual)next.push(p)
+   else if(p.result||p.photo||p.history.length){p.removed=true;next.push(p);removed++}
+ }
+ data.points=next;data.layout=originProject.layout;data.pointRefsVersion=0
+ if(changed||added||removed)setTimeout(()=>toast('方案已更新 · 新增 '+added+' 个点位'+(changed?'，'+changed+' 个已打卡点位需复核':'')+(removed?'，'+removed+' 个点位已从方案移除':'')),300)
+}
 async function boot(){
  try{data=await storage()}catch{persist=false}
+ if(originProject&&data&&data.layout!==originProject.layout)syncPlan()
  if(originProject&&!data?.pointRefsVersion)await assignReferences()
  else if(!data)data={name:'新建验收',user:'未填写',sample:false,points:[]}
- $('#nav').innerHTML=btn('manage','<span class="desktop">项目设置</span>','gear','flat','aria-label="项目设置"')+(data.sample&&originProject?.sample?btn('examples','实拍样例','pic'):'')+btn('mobile','手机扫码','qr')+btn('report','进度表','file','primary')
+ $('#nav').innerHTML=btn('manage','<span class="desktop">项目设置</span>','gear','flat','aria-label="项目设置"')+(data.sample&&originProject?.sample?btn('examples','示例照片','pic'):'')+btn('mobile','手机扫码','qr')+btn('report','进度表','file','primary')
  render()
 }
 function fig(src,label,side='',empty='暂未打卡'){
@@ -866,7 +999,7 @@ function detail(p){
  (readyJob(p)?'':evidence(r))+
  '<div class="foot">'+(p.photo&&p.ref&&!readyJob(p)?btn('vision',r?.checks?'重新识别':'AI 识别','pic','primary'):'')+(r?.example&&!readyJob(p)?btn('examples','切换样例','pic'):'')+btn('edit',p.ref?'编辑点位':'补充参考图','edit')+btn('album','选照片','pic')+btn('snap',r?'复拍':'拍照打卡','cam','primary')+'</div>'+
  (r&&!readyJob(p)?'<label>负责人复核意见<input id="note" maxlength="90" placeholder="例如，背景板未安装到位"></label><div class="audit">'+btn('pass','确认完成','yes','soft')+btn('reject','退回整改','warn','red')+btn('clear','撤回打卡')+'</div>':'')+
- (p.history.length?'<details><summary>操作记录 · '+p.history.length+' 条</summary>'+p.history.map(h=>'<div class="history"><small>'+stamp(h.time)+' · '+esc(h.user)+' · '+esc(h.method)+(h.example?' · '+esc(({wide:'全景',detail:'近景',counter:'待验照片'})[h.example]):'')+(Number.isFinite(h.points)?' · '+h.points+' 分':'')+'</small><p>'+esc(statuses[h.state]||'已撤回')+'　'+esc(h.reason)+'</p></div>').join('')+'</details>':'')+
+ (p.history.length?'<details><summary>操作记录 · '+p.history.length+' 条</summary>'+p.history.map(h=>'<div class="history"><small>'+stamp(h.time)+' · '+esc(h.user)+' · '+esc(h.method)+(h.example?' · '+esc(exampleLabel[h.example]||''):'')+(h.score!=null?' · 相似度 '+h.score:'')+(Number.isFinite(h.points)?' · '+h.points+' 分':'')+'</small><p>'+esc(statuses[h.state]||'已撤回')+'　'+esc(h.reason)+'</p></div>').join('')+'</details>':'')+
  '<p class="sub">功能分只衡量可见设施到位情况。造型、精确尺寸与安全需另行验收。照片仅保留最近一次。</p>')
 }
 function attachCrop(){
@@ -921,15 +1054,16 @@ function edit(p){
 function manage(){
  openBox('项目与点位','<div class="grid2"><label>项目名称<input id="projectTitle" maxlength="60" value="'+esc(data.name)+'"></label><label>当前打卡人 / 班组<input id="operator" maxlength="30" value="'+esc(data.user)+'"></label></div><div class="foot">'+btn('saveSetting','保存设置','yes','primary')+btn('new','新建项目','plus')+'</div><hr><h3>导入与协作</h3><p>可导入第 27 题项目 JSON 或点位 CSV。点位包仅含检查清单和参考图，供同项目其他手机使用。进度包只传文字结果，可在负责人手机上汇总。</p><div class="grid2">'+btn('baseFile','导入点位','upload')+btn('sendBase','导出点位包','save')+btn('mergeFile','汇总进度包','list')+btn('template','CSV 模板','file')+'</div><hr><p>照片保存在本机浏览器。开启 AI 后双图由云端模型处理。相机权限由手机浏览器管理。现场照片和参考图仅限项目内部使用。</p><div class="foot">'+(originProject?btn('reset','恢复方案点位','reload'):'')+btn('clearShots','清空打卡记录','','red')+'</div>')
 }
+const fullTime=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}):''
 function reportRows(){
- return data.points.map(p=>[p.id,p.name,p.task,statuses[status(p)],p.result?.user||'',p.result?new Date(p.result.time).toLocaleString('zh-CN',{hour12:false}):'',p.result?.model||'',p.result?.durationMs??'',p.result?.points??'',p.result?.design||'',p.result?.checks?.map(c=>c.item+' '+(Number.isFinite(c.earned)?c.earned+'/'+c.weight+' ':'')+findings[c.state]+' '+c.evidence).join(' / ')||'',readyJob(p)?'模型识别中':p.result?.reason||'未打卡'])
+ return data.points.map(p=>[p.id,p.name,p.task,p.removed?'方案已移除':statuses[status(p)],shotOf(p)?.user||'',fullTime(shotOf(p)?.time),reviewOf(p)?.user||'',fullTime(reviewOf(p)?.time),p.result?.model||'',p.result?.durationMs??'',p.result?.points??'',p.result?.design||'',p.result?.checks?.map(c=>c.item+' '+(Number.isFinite(c.earned)?c.earned+'/'+c.weight+' ':'')+findings[c.state]+' '+c.evidence).join(' / ')||'',readyJob(p)?'模型识别中':p.result?.reason||'未打卡'])
 }
 function summary(){
  const s=snapshot(data)
  return data.name+'　完成 '+s.done+'/'+s.all+'（'+s.percent+'%），缺项 '+s.empty+'，明显不符 '+s.diff+'，待复核 '+s.review
 }
 function report(){
- openBox('施工进度表','<h3>'+esc(summary())+'</h3><p>统计全部点位 · '+new Date().toLocaleString('zh-CN',{hour12:false})+'</p><div class="summary"><table><thead><tr><th>点位</th><th>状态</th><th>结果与说明</th><th>打卡人 / 时间</th></tr></thead><tbody>'+data.points.map(p=>'<tr><td><b>'+esc(p.id)+'</b><br>'+esc(p.name)+'</td><td>'+badge(p)+'</td><td>'+esc(readyJob(p)?'模型识别中':Number.isFinite(p.result?.points)?'功能 '+p.result.points+' 分 · '+p.result.reason+' 效果图对照 · '+p.result.design:p.result?.reason||'尚未打卡')+'</td><td>'+(p.result?esc(p.result.user)+'<br>'+stamp(p.result.time):'—')+'</td></tr>').join('')+'</tbody></table></div><hr><p class="notice">仅供项目负责人使用。进度表和进度包不含照片。合并时保留相同点位的较新记录。</p><div class="foot">'+btn('csv','导出 CSV','save','primary')+btn('send','分享进度','share')+btn('json','导出进度包','file')+btn('print','打印','print')+'</div>')
+ openBox('施工进度表','<h3>'+esc(summary())+'</h3><p>统计全部点位 · '+new Date().toLocaleString('zh-CN',{hour12:false})+'</p><div class="summary"><table><thead><tr><th>点位</th><th>状态</th><th>结果与说明</th><th>打卡人 / 时间</th><th>复核</th></tr></thead><tbody>'+data.points.map(p=>'<tr'+(p.removed?' class="removed"':'')+'><td><b>'+esc(p.id)+'</b><br>'+esc(p.name)+'</td><td>'+(p.removed?'<span class="tag wait">方案已移除</span>':badge(p))+'</td><td>'+esc(readyJob(p)?'模型识别中':Number.isFinite(p.result?.points)?'功能 '+p.result.points+' 分 · '+p.result.reason+' 效果图对照 · '+p.result.design:p.result?.reason||'尚未打卡')+'</td><td>'+(shotOf(p)?esc(shotOf(p).user)+'<br>'+stamp(shotOf(p).time):'—')+'</td><td>'+(reviewOf(p)?esc(reviewOf(p).user)+'<br>'+stamp(reviewOf(p).time):'—')+'</td></tr>').join('')+'</tbody></table></div><hr><p class="notice">仅供项目负责人使用。进度表和进度包不含照片。合并时保留相同点位的较新记录。</p><div class="foot">'+btn('csv','导出 CSV','save','primary')+btn('send','分享进度','share')+btn('json','导出进度包','file')+btn('print','打印','print')+'</div>')
 }
 const logicalHeader=['点位编号','点位名称','检查项']
 function validate(points){
@@ -990,7 +1124,7 @@ async function mergeFile(e){
  for(const [p,r] of matches){
  const v={time:r.time,user:String(r.user||'现场组').slice(0,30),state:r.state,reason:String(r.reason||'').slice(0,140),method:'内部汇报',remote:true,score:Number.isInteger(r.score)&&r.score>=0&&r.score<=100?r.score:null}
  if(Number.isFinite(r.points)&&r.points>=0&&r.points<=100){v.points=r.points;v.design=String(r.design||'').slice(0,200)}
- p.photo='';p.result=v.state==='empty'?null:v;p.history.unshift(v);p.history=p.history.slice(0,20)
+ p.photo='';p.shot={user:v.user,time:v.time,method:'内部汇报'};p.result=v.state==='empty'?null:v;p.history.unshift(v);p.history=p.history.slice(0,20)
  }
  await finish(true);report()
  }catch(err){toast(err.message)}
@@ -1037,7 +1171,7 @@ async function receivePhoto(s,item){
  if(writing||holdMobile()||(modal.open&&$('#inspectionDetail')&&activeId===id&&$('#note')?.value.trim()))return reply('later')
  if(!p)return reply('ack')
  if(p.history.some(h=>h.ticket===ticket))return reply('ack',true)
- const before={photo:p.photo,result:p.result,history:[...p.history]}
+ const before={photo:p.photo,result:p.result,shot:p.shot,history:[...p.history]}
  let saved=false
  try{
  writing=true;document.body.inert=true
@@ -1077,7 +1211,7 @@ function startMobile(ai=null){
  }
  if(v.action==='photo')receivePhoto(s,v.item)
  }
- const project={name:data.name,sample:data.sample,ai:!!ai,points:data.points.map(({id,name,task})=>({id,name,task}))}
+ const project={name:data.name,sample:data.sample,ai:!!ai,points:data.points.filter(p=>!p.removed).map(({id,name,task})=>({id,name,task}))}
  parent.postMessage({type:'fn28-connect',project},parent.location.origin,[channel.port2])
 }
 window.addEventListener('pagehide',()=>stopMobile())
@@ -1106,13 +1240,13 @@ async function action(a,b){
  if(a==='savePoint'){
   const v=fresh($('#pname').value.trim(),$('#pid').value.trim(),$('#task').value.trim(),pending)
   validate([...data.points.filter(t=>t!==p),v])
-  if(!p)data.points.push(v)
+  if(!p)data.points.push({...v,manual:true})
   else{
     const changed=matchKey(p)!==matchKey(v)
     if(changed&&p.result){
       log(p,{state:'review',reason:'要求已变更，请重新识别或人工复核。',method:'更新基准'})
     }
-    if(v.ref!==p.ref)p.region=null
+    if(v.ref!==p.ref){p.region=null;p.refAuto=false}
     Object.assign(p,{id:v.id,name:v.name,task:v.task,ref:v.ref})
   }
   await finish(true)
@@ -1121,7 +1255,7 @@ async function action(a,b){
   const reason=$('#note').value.trim()||(a==='pass'?'负责人已复核':'请按现场要求整改')
   log(p,{...p.result,state:a==='pass'?'done':'diff',method:'人工复核',reason});await finish(true)
  }
- if(a==='clear'&&confirm('撤回最近的打卡并清除该现场照片？')){log(p,{state:'empty',method:'撤回打卡',reason:'等待复拍'});p.result=null;p.photo='';await finish(true)}
+ if(a==='clear'&&confirm('撤回最近的打卡并清除该现场照片？')){log(p,{state:'empty',method:'撤回打卡',reason:'等待复拍'});p.result=null;p.photo='';p.shot=null;await finish(true)}
  if(a==='saveSetting'||a==='new'){
   const name=$('#projectTitle').value.trim(),user=$('#operator').value.trim()
   if(!name||!user)throw Error('请填写项目名和班组')
@@ -1133,17 +1267,17 @@ async function action(a,b){
   stopMobile();data.points=data.points.map(v=>({...fresh(v.name,v.id,v.task,v.ref),region:v.region}));await finish(true)
  }
  if(a==='reset'&&confirm('恢复初始点位将清除当前本机项目。继续？')){
-    if(originProject){stopMobile();endVision();data=null;await commit();await boot();modal.close();return}
+    if(originProject){stopMobile();endVision();data=null;filter='all';query='';await commit();await boot();modal.close();return}
 
  }
  if(a==='baseFile'||a==='mergeFile')$('#'+a).click()
  if(a==='template')download('点位模板.csv',csv([logicalHeader,...data.points.map(p=>[p.id,p.name,p.task])]),'text/csv;charset=utf-8')
  if(a==='sendBase')download(safeName(data.name)+'-内部点位包.json',JSON.stringify({type:'fn28-base',name:data.name,sample:data.sample,points:data.points.map(({id,name,task,ref,region})=>({id,name,task,ref,region}))}),'application/json')
- if(a==='csv')download(safeName(data.name)+'-进度.csv',csv([['项目',...logicalHeader,'状态','班组','时间','识别模型','识别耗时（毫秒）','功能分（100）','效果图对照','逐项证据','说明'],...reportRows().map(row=>[data.name,...row]),['合计',summary()]]),'text/csv;charset=utf-8')
+ if(a==='csv')download(safeName(data.name)+'-进度.csv',csv([['项目',...logicalHeader,'状态','打卡人','打卡时间','复核人','复核时间','识别模型','识别耗时（毫秒）','功能分（100）','效果图对照','逐项证据','说明'],...reportRows().map(row=>[data.name,...row]),['合计',summary()]]),'text/csv;charset=utf-8')
  if(a==='json')download(safeName(data.name)+'-内部进度包.json',JSON.stringify(exportProgress()),'application/json')
  if(a==='print')window.print()
  if(a==='send'){
-  const text=summary()+'\n'+data.points.map(p=>p.id+' '+p.name+' · '+statuses[status(p)]+(Number.isFinite(p.result?.points)?' · 功能 '+p.result.points+' 分':'')+' '+(p.result?.reason||'')).join('\n')
+  const text=summary()+'\n'+data.points.map(p=>p.id+' '+p.name+' · '+(p.removed?'方案已移除':statuses[status(p)])+(Number.isFinite(p.result?.points)?' · 功能 '+p.result.points+' 分':'')+' '+(p.result?.reason||'')).join('\n')
   if(navigator.share){try{await navigator.share({title:'项目内部 · 施工进度',text})}catch(e){if(e.name!=='AbortError')download('负责人进度.txt',text,'text/plain')}}
   else{openBox('发给项目负责人','<p>仅限项目内部，请复制下方文字或下载后发送。</p><textarea id="shareText" style="height:230px" readonly>'+esc(text)+'</textarea><div class="foot">'+btn('report','返回进度表')+btn('saveText','保存文字','save','primary')+'</div>');$('#shareText').select()}
  }

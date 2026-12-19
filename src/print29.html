@@ -469,7 +469,7 @@ function boxes(r){
  }
  return {W,H,x,y,m,marks,trim:[x,y,W-x,H-y],bleed:[m,m,W-m,H-m]}
 }
-function labels(r){return [r.id+'  /  '+r.name+'  /  '+r.mat,r.w+' × '+r.h+' mm    四边出血 '+r.b+' mm    '+r.ppi+' PPI']}
+function labels(r){return [r.id+'  /  '+r.name+'  /  '+r.mat,r.w+' × '+r.h+' mm    四边出血 '+r.b+' mm    数量 '+r.qty+'    '+r.ppi+' PPI ≥ '+r.need]}
 // Embed the label as a small Type 3 font. Glyphs are monochrome masks sampled at 128 px per em.
 function labelFont(lines,put){
  const glyphs=Array.from(new Set(lines.join(''))),cc=canvas(128,128),g=cc.getContext('2d',{willReadFrequently:true})
@@ -554,9 +554,12 @@ const samples=[
  ['M10','主视觉海报',210,297,5,'200g 哑粉纸','江岸创意周','DESIGN WEEK']
 ]
 const palettes=[['#102d3e','#f3f1d8','#5bdeb2','#ff704a'],['#ffe2b5','#291745','#ff5b36','#752cbd'],['#2049bd','#f0edda','#ffd253','#ff8665'],['#fc724e','#172d4b','#f7f1d9','#153d9d'],['#e5f57d','#142f2e','#118274','#ff7755'],['#5c309d','#fff0dc','#e4aef5','#ff7349'],['#efe9df','#1d3c3b','#078579','#b2d55d'],['#f6b32c','#241e4c','#ee5b39','#6942b9'],['#154e47','#f9f1df','#b4de5f','#ff9942'],['#142449','#fff7e3','#54d8c2','#f66f50']]
-function design(i){
- const [id,name,w,h,b,mat,cn,en]=samples[i],c=canvas(Math.ceil(w*360/25.4),Math.ceil(h*360/25.4)),g=c.getContext('2d')
- const [bg,fg,ink,accent]=palettes[i],s=Math.min(w,h),wide=w>h*1.18
+// Minimum effective resolution by material: far-view banners 40, close-view boards 72, paper 300.
+function minPPI(mat=''){return /喷绘|喷印/.test(mat)?40:/写真|KT|PVC|背胶|PP|易拉宝|雪弗|亚克力/.test(mat)?72:300}
+function design(i,item){
+ const [id,name,w,h,b,mat,cn,en]=item?[item.id,item.name,item.w,item.h,item.b,item.mat,item.cn||item.name,item.en||'']:samples[i]
+ const gen=Math.min(360,Math.round(minPPI(mat)*1.25)),c=canvas(Math.ceil(w*gen/25.4),Math.ceil(h*gen/25.4)),g=c.getContext('2d')
+ const [bg,fg,ink,accent]=palettes[i%palettes.length],s=Math.min(w,h),wide=w>h*1.18
  g.scale(c.width/w,c.height/h)
  g.fillStyle=bg;g.fillRect(0,0,w,h)
  function type(txt,x,y,size,color=fg,weight=700,align='left',max=w-.16*s){
@@ -603,18 +606,22 @@ function design(i){
  }
  return c
 }
-const projectName=JSON.parse($('#seed').textContent)?.name?.slice(0,32)||''
-const header=['物料编号','名称','宽mm','高mm','出血mm','材质','稿件范围']
-const fields=['id','name','w','h','b','mat','mode']
+const seedData=JSON.parse($('#seed').textContent)
+const projectName=seedData?.name?.slice(0,32)||''
+// Items generated from the plan's material list share its codes (#26 → #29).
+const seedItems=Array.isArray(seedData?.items)&&seedData.items.length?seedData.items:null
+const header=['物料编号','名称','宽mm','高mm','出血mm','材质','稿件范围','数量']
+const fields=['id','name','w','h','b','mat','mode','qty']
 const modes=['净尺寸','含出血']
 const library=new Map()
 let usingDemo=JSON.parse($('#seed').textContent)?.sample===true
 let jobs=[],index=0,busy=false,showGuides=true,completed=0
 const dec=n=>Number(n.toFixed(3))
 function rowFrom(arr){
- const [id,name,w,h,b,mat,mode='净尺寸']=arr
- return {id:id?.trim(),name:name?.trim(),w:Number(w),h:Number(h),b:Number(b),mat:mat?.trim(),mode:mode?.trim()||modes[0],crop:false}
+ const [id,name,w,h,b,mat,mode='净尺寸',qty='1']=arr
+ return {id:String(id??'').trim(),name:String(name??'').trim(),w:Number(w),h:Number(h),b:Number(b),mat:String(mat??'').trim(),mode:String(mode??'').trim()||modes[0],qty:Number(String(qty??'').trim()||1),crop:false}
 }
+const fromItem=x=>({...rowFrom([x.id,x.name,x.w,x.h,x.b,x.mat,'净尺寸',x.qty]),parent:x.parent||'',cn:x.cn,en:x.en})
 function valid(rows){
  if(!rows.length||rows.length>40)throw Error('请一次导入 1 至 40 个物料')
  const ids=new Set()
@@ -624,13 +631,15 @@ function valid(rows){
   if(ids.has(k))throw Error('编号重复 '+r.id)
   ids.add(k)
   if(!r.name||!r.mat||r.name.length>36||r.mat.length>40)throw Error(r.id+' 请填写简短的名称和材质')
-  if(![r.w,r.h,r.b].every(n=>Number.isFinite(n)&&dec(n)===n)||Math.min(r.w,r.h)<30||Math.max(r.w,r.h)>1200||r.b<1||r.b>15)throw Error(r.id+' 净尺寸 30–1200 mm，出血 1–15 mm，最多三位小数')
+  if(![r.w,r.h,r.b].every(n=>Number.isFinite(n)&&dec(n)===n)||Math.min(r.w,r.h)<30||Math.max(r.w,r.h)>5000||r.b<1||r.b>50)throw Error(r.id+' 净尺寸 30–5000 mm，出血 1–50 mm，最多三位小数')
+  if(Math.max(r.w,r.h)+2*r.b+2*margin>5080)throw Error(r.id+' 加出血后超出单页 5080 mm 上限，请分幅')
+  if(!Number.isInteger(r.qty)||r.qty<1||r.qty>100000)throw Error(r.id+' 数量请填 1–100000 的整数')
   if(!modes.includes(r.mode))throw Error(r.id+' 稿件范围请填净尺寸或含出血')
  }
 }
 function check(r){
  const f=library.get(r.id.toLowerCase())
- r.file=f;r.ppi=null;r.ratio=0;r.reason=''
+ r.file=f;r.ppi=null;r.ratio=0;r.reason='';r.need=minPPI(r.mat)
  const inc=r.mode===modes[1]?2*r.b:0
  r.inW=dec(r.w+inc);r.inH=dec(r.h+inc)
  if(!f){r.reason='缺少同名设计稿';return}
@@ -638,32 +647,62 @@ function check(r){
  const k=Math.min(width/r.inW,height/r.inH)
  r.ppi=Math.floor(k*25.4+.00001)
  r.ratio=1-Math.min(width/r.inW,height/r.inH)/Math.max(width/r.inW,height/r.inH)
- const density=Math.min(k,450/25.4)
- r.pxW=Math.ceil((r.w+2*r.b)*density-.000001)
- r.pxH=Math.ceil((r.h+2*r.b)*density-.000001)
- r.ppi=Math.min(450,r.ppi,Math.floor(25.4*Math.min(r.pxW/(r.w+2*r.b),r.pxH/(r.h+2*r.b))+.0001))
- if(r.ppi<300)r.reason='分辨率不足 '+r.ppi+' PPI，请提供至少 '+Math.ceil(r.inW*300/25.4)+' × '+Math.ceil(r.inH*300/25.4)+' px 的匹配稿'
- else if(r.pxW*r.pxH>44000000||Math.max(r.pxW,r.pxH)>14900)r.reason='超出本机单张 4400 万像素上限'
+ const need=r.need,cap=need>=300?450:need>=72?150:100,W=r.w+2*r.b,H=r.h+2*r.b
+ let density=Math.min(k,cap/25.4)
+ // Large formats: downsample to fit the canvas budget instead of refusing the job.
+ const fit=Math.min(1,Math.sqrt(44000000/(W*H*density*density)),14900/(Math.max(W,H)*density))
+ density*=fit
+ r.pxW=Math.ceil(W*density-.000001)
+ r.pxH=Math.ceil(H*density-.000001)
+ r.ppi=Math.min(cap,r.ppi,Math.floor(25.4*Math.min(r.pxW/W,r.pxH/H)+.0001))
+ if(r.ppi<need)r.reason=(fit<1&&Math.floor(k*25.4)>=need?'超出本机单张 4400 万像素上限，请分幅':'分辨率不足 '+r.ppi+' PPI（'+r.mat+'门槛 '+need+'），请提供至少 '+Math.ceil(r.inW*need/25.4)+' × '+Math.ceil(r.inH*need/25.4)+' px 的匹配稿')
  else if(r.ratio>.012&&!r.crop)r.reason='画幅不一致，居中裁去约 '+(r.ratio*100).toFixed(1)+'%，请在编辑中确认'
 }
 function asRows(){return [header,...jobs.map(r=>fields.map(k=>r[k]))]}
-function checked(){for(const r of jobs)check(r);completed=0;index=Math.min(index,jobs.length-1);paint()}
-async function setFile(id,blob){
+// 出件状态写回本机，供工作台“闭环总览”显示（只有数量与编号，不含设计稿）。
+const statusKey=seedData?.key?'fengniao-print:'+seedData.key:''
+// 每件记下导出时的尺寸、出血、材质、范围和数量，以及当时是不是示例稿；
+// 之后改了规格或换了稿，这件就不再算“已出 PDF”，需要重新出件。
+const demoIds=new Set()
+const sig=r=>[r.w,r.h,r.b,r.mat,r.mode,r.qty].join('|')
+function stored(){try{return JSON.parse(localStorage.getItem(statusKey)||'{}')}catch{return {}}}
+function remember(extra={}){
+ if(!statusKey)return
+ try{
+  const old=stored(),out=old.out&&typeof old.out==='object'?old.out:{}
+  for(const id of extra.done||[]){const r=jobs.find(x=>x.id===id);if(r)out[id.toLowerCase()]={sig:sig(r),demo:demoIds.has(id.toLowerCase())}}
+  const live={},done=[]
+  for(const r of jobs){const o=out[r.id.toLowerCase()];if(o&&o.sig===sig(r)){live[r.id.toLowerCase()]=o;done.push(r.id)}}
+  localStorage.setItem(statusKey,JSON.stringify({total:jobs.length,ready:jobs.filter(r=>!r.reason).length,missing:jobs.filter(r=>!r.file).length,
+   demo:usingDemo||Object.values(live).some(o=>o.demo),at:Date.now(),exportedAt:extra.exportedAt??old.exportedAt??null,out:live,done}))
+ }catch{}
+}
+function forget(id){
+ if(!statusKey)return
+ try{const old=stored();if(old.out?.[id.toLowerCase()]){delete old.out[id.toLowerCase()];old.done=(old.done||[]).filter(x=>x.toLowerCase()!==id.toLowerCase());localStorage.setItem(statusKey,JSON.stringify(old))}}catch{}
+}
+function checked(){for(const r of jobs)check(r);completed=0;index=Math.min(index,jobs.length-1);paint();remember()}
+async function setFile(id,blob,demo=false){
  const img=await loadFile(blob)
  const obj={blob,width:img.width,height:img.height,src:URL.createObjectURL(blob)}
  const prior=library.get(id.toLowerCase())
  if(prior)URL.revokeObjectURL(prior.src)
  library.set(id.toLowerCase(),obj)
+ // 示例稿每次画出来都一样；换成别的稿件后，之前导出的 PDF 不再代表这件。
+ if(demo)demoIds.add(id.toLowerCase())
+ else{demoIds.delete(id.toLowerCase());forget(id)}
 }
 async function initial(){
  busy=true
  $('#app').innerHTML='<div class="empty">在本机绘制 10 张示例设计稿…</div>'
  for(const item of library.values())URL.revokeObjectURL(item.src)
- library.clear()
- usingDemo=true;jobs=samples.map(v=>rowFrom(v.slice(0,6)))
+ library.clear();demoIds.clear()
+ usingDemo=true;jobs=seedItems?seedItems.map(fromItem):samples.map(v=>rowFrom(v.slice(0,6)))
  try{
   for(const [i,r] of jobs.entries()){
-   const c=design(i);await setFile(r.id,await blobOf(c));c.width=1;c.height=1
+   $('#app').innerHTML='<div class="empty">在本机绘制示例设计稿 '+(i+1)+' / '+jobs.length+' …</div>'
+   await frame()
+   const c=design(i,seedItems?r:null);await setFile(r.id,await blobOf(c,'image/jpeg',.92),true);c.width=1;c.height=1
   }
   index=0;checked()
  }finally{busy=false}
@@ -722,11 +761,11 @@ function paint(){
    return
  }
  const ready=jobs.filter(r=>!r.reason).length
- $('#app').innerHTML='<div class="row heading"><div><p class="eyebrow">'+icon('lock')+' 印刷出件　 /　29</p><h1>'+esc(projectName||'批量印刷出件')+'</h1><p>'+(usingDemo?'当前含示例稿，请先核准尺寸与设计':'当前使用自定义尺寸表')+'</p></div><div class="line">'+btn('table','尺寸表','list')+btn('upload','导入设计稿','upload')+btn('batch','生成 PDF 包','print','primary')+'</div></div>'+
- '<div class="bar"><div><small>清单物料</small><br><b>'+jobs.length+' 件</b></div><div><small>通过预检</small><br><b>'+ready+' 件</b></div><div><small>待处理</small><br><b>'+(jobs.length-ready)+' 件</b></div><div><small>输出门槛</small><br><b>300 PPI</b></div><div class="end"><small>输出状态</small><br><b id="result">'+(completed?'已生成 '+completed+' 个 PDF':ready===jobs.length?'可批量出件':'请先修复预检问题')+'</b></div></div>'+
+ $('#app').innerHTML='<div class="row heading"><div><p class="eyebrow">'+icon('lock')+' 印刷出件　 /　29</p><h1>'+esc(projectName||'批量印刷出件')+'</h1><p>'+(seedItems&&jobs.every(r=>seedItems.some(x=>x.id===r.id))?'清单来自方案物料，编号与报价一致'+(usingDemo?' · 当前为示例稿':jobs.every(r=>r.file)?' · 设计稿已按编号匹配':' · 请导入同编号设计稿'):usingDemo?'当前含示例稿，请先核准尺寸与设计':'当前使用自定义尺寸表')+'</p></div><div class="line">'+(seedItems&&jobs.some(r=>!r.file)?btn('mock','生成示例稿','pic'):'')+btn('table','尺寸表','list')+btn('upload','导入设计稿','upload')+btn('batch','生成 PDF 包','print','primary')+'</div></div>'+
+ '<div class="bar"><div><small>清单物料</small><br><b>'+jobs.length+' 件</b></div><div><small>通过预检</small><br><b>'+ready+' 件</b></div><div><small>待处理</small><br><b>'+(jobs.length-ready)+' 件</b></div><div><small>输出门槛</small><br><b>按材质 40 / 72 / 300</b></div><div class="end"><small>输出状态</small><br><b id="result">'+(completed?'已生成 '+completed+' 个 PDF':ready===jobs.length?'可批量出件':'请先修复预检问题')+'</b></div></div>'+
  '<div id="station"><section id="listing" class="card"><div class="row"><h2>物料清单</h2><div class="flex">'+btn('csv','下载尺寸表','save','flat')+btn('new','新增','plus','soft')+'</div></div><div class="busy"><div id="progress" style="width:'+(completed?100:0)+'%"></div></div>'+
  '<div class="scroll"><table><thead><tr>'+['编号 / 物料','净尺寸 mm','出血','材质','预检','操作'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+
- jobs.map((r,i)=>'<tr data-index="'+i+'" data-act="pick" class="'+(i===index?'selected':'')+'"><td><div class="flex">'+(r.file?'<img class="thumb" alt="" src="'+r.file.src+'">':icon('pic'))+'<div><b>'+esc(r.id)+'</b><small>'+esc(r.name)+'</small></div></div></td><td>'+r.w+' × '+r.h+'</td><td>'+r.b+' mm</td><td>'+esc(r.mat)+'</td><td><span class="tag '+(r.reason?'warn':'')+'">'+(r.reason?(r.ppi!=null&&r.ppi<300?'低清':r.file?'待调整':'缺稿'):r.ppi+' PPI')+'</span></td><td>'+btn('edit','编辑')+'</td></tr>').join('')+
+ jobs.map((r,i)=>'<tr data-index="'+i+'" data-act="pick" class="'+(i===index?'selected':'')+'"><td><div class="flex">'+(r.file?'<img class="thumb" alt="" src="'+r.file.src+'">':icon('pic'))+'<div><b>'+esc(r.id)+'</b><small>'+esc(r.name)+(r.qty>1?' × '+r.qty:'')+'</small></div></div></td><td>'+r.w+' × '+r.h+'</td><td>'+r.b+' mm</td><td>'+esc(r.mat)+'</td><td><span class="tag '+(r.reason?'warn':'')+'">'+(r.reason?(r.ppi!=null&&r.ppi<r.need?'低清':r.file?'待调整':'缺稿'):r.ppi+' PPI')+'</span></td><td>'+btn('edit','编辑')+'</td></tr>').join('')+
  '</tbody></table></div><div class="row bottom"><span class="sub">点击行预览 · 成品按编号命名</span>'+btn('clean','移除所有稿件','','flat')+'</div></section><section id="proof" class="card"></section></div><footer>设计稿只在本机浏览器处理。支持 JPEG、PNG、WebP 和 UTF-8 CSV 尺寸表。请在关闭前导出。</footer>'+
  '<input id="designs" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><input id="single" type="file" accept="image/jpeg,image/png,image/webp" hidden>'
  $('#designs').onchange=upload;$('#single').onchange=upload
@@ -739,7 +778,7 @@ function display(){
  $('#proof').innerHTML='<div class="row"><h2>'+esc(r.id)+'.pdf</h2><label><input type="checkbox" id="guides" '+(showGuides?'checked':'')+'>辅助线</label></div>'+
  '<div class="board">'+(r.file?'<canvas id="view"></canvas>':'<div class="empty">等待导入 '+esc(r.id)+' 的设计稿</div>')+'</div><div class="flex legend"><span><i></i>成品线</span><span><i class="bleed"></i>出血线</span><span><i class="trim"></i>裁切标记</span></div>'+
  '<div class="specs">'+(r.reason?'<div class="low">'+esc(r.reason)+'</div>':'')+
- [['成品 / 材质',r.w+' × '+r.h+' mm · '+r.mat],['出血尺寸',dec(r.w+2*r.b)+' × '+dec(r.h+2*r.b)+' mm'],['纸面尺寸',dec(W)+' × '+dec(H)+' mm'],['源稿',r.file?r.file.width+' × '+r.file.height+' px · '+r.ppi+' PPI':'尚未导入'],['出血方式',r.mode===modes[0]?'净稿四边镜像延展':'沿用原稿出血']].map(([a,b])=>'<div class="row"><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('')+
+ [['成品 / 材质',r.w+' × '+r.h+' mm · '+r.mat],['数量 / 门槛',r.qty+' 份 · 不低于 '+r.need+' PPI'],...(r.parent?[['所属物料',r.parent+'（物料清单与报价同编号）']]:[]),['出血尺寸',dec(r.w+2*r.b)+' × '+dec(r.h+2*r.b)+' mm'],['纸面尺寸',dec(W)+' × '+dec(H)+' mm'],['源稿',r.file?r.file.width+' × '+r.file.height+' px · '+r.ppi+' PPI':'尚未导入'],['出血方式',r.mode===modes[0]?'净稿四边镜像延展':'沿用原稿出血']].map(([a,b])=>'<div class="row"><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('')+
  '<div class="flex">'+btn('replace','替换稿件','upload')+btn('one','单张 PDF','save','primary',r.reason?'disabled':'')+'</div></div>'
  $('#guides').onchange=e=>{showGuides=e.target.checked;preview(r)}
  preview(r).catch(e=>toast(e.message))
@@ -769,10 +808,25 @@ function tableEditor(){
  $('#sizeFile').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<500000)$('#table').value=await f.text();else toast('请选择小于 500 KB 的表格')}
 }
 function editForm(v){
- openBox(v?'编辑物料':'新增物料','<div class="grid2">'+fields.map((k,i)=>'<label>'+header[i]+(k==='mode'?'<select id="fmode">'+modes.map(m=>'<option '+(v?.mode===m?'selected':'')+'>'+m+'</option>').join('')+'</select>':'<input maxlength="40" id="f'+k+'" value="'+esc(v?.[k]??(k==='b'?'3':''))+'">')+'</label>').join('')+'</div>'+
+ openBox(v?'编辑物料':'新增物料','<div class="grid2">'+fields.map((k,i)=>'<label>'+header[i]+(k==='mode'?'<select id="fmode">'+modes.map(m=>'<option '+(v?.mode===m?'selected':'')+'>'+m+'</option>').join('')+'</select>':'<input maxlength="40" id="f'+k+'" value="'+esc(v?.[k]??(k==='b'?'3':k==='qty'?'1':''))+'">')+'</label>').join('')+'</div>'+
  '<label class="check"><input id="allow" type="checkbox" '+(v?.crop?'checked':'')+'>允许居中裁切不等比例的稿件，已检查边缘图文</label><p>净尺寸稿将向外镜像延展。含出血稿须已包含四边出血。改编号后须重新匹配稿件。</p><div class="foot">'+(v?btn('remove','删除','','red'):'')+btn('close','取消')+btn(v?'save':'append','保存并预检','yes','primary')+'</div>')
 }
-function dropFiles(){for(const f of library.values())URL.revokeObjectURL(f.src);library.clear()}
+// Placeholder drafts for plan items that still lack a design, so the batch can be demonstrated end to end.
+async function mock(){
+ if(busy)return
+ busy=true
+ try{
+  for(const [i,r] of jobs.entries()){
+   if(r.file)continue
+   $('#result').textContent='绘制示例稿 '+(i+1)+' / '+jobs.length
+   await frame()
+   const c=design(i,r);await setFile(r.id,await blobOf(c,'image/jpeg',.92),true);c.width=1;c.height=1
+  }
+  usingDemo=true
+ }finally{busy=false}
+ checked();toast('已为缺稿物料生成示例稿，正式出件前请替换为定稿')
+}
+function dropFiles(){for(const f of library.values())URL.revokeObjectURL(f.src);library.clear();demoIds.clear()}
 async function generate(kind){
  if(busy||!jobs.length)return
  const items=kind==='one'?[jobs[index]]:jobs
@@ -800,6 +854,7 @@ async function generate(kind){
   download(kind==='batch'?'蜂鸟印刷-'+items.length+'份PDF.zip':'蜂鸟设计稿与尺寸表.zip',await archive(files))
  }
  completed=kind==='source'?0:files.length
+ if(kind!=='source')remember({done:items.map(r=>r.id),exportedAt:Date.now()})
  $('#result').textContent=kind==='source'?'源稿已打包':'已生成 '+completed+' 个 PDF'
  toast('文件已生成，请查看下载目录')
  }finally{busy=false;$('#app').inert=false;$('#nav').inert=false}
@@ -815,6 +870,7 @@ async function action(a,b){
  if(a==='csv')download('尺寸表.csv',csv(asRows()),'text/csv;charset=utf-8')
  if(['source','one','batch'].includes(a))await generate(a)
 
+ if(a==='mock')await mock()
  if(a==='clean'&&confirm('移除当前所有稿件，只保留尺寸表？')){dropFiles();checked()}
  if(a==='apply'){
   const tab=parseTable($('#table').value)
@@ -839,9 +895,11 @@ async function action(a,b){
   }
   jobs=next;index=n;modal.close();checked()
  }
- if(a==='help')openBox('印前规则','<div class="notice">先导入尺寸表，再按物料编号选择同名 JPG、PNG 或 WebP。单张也可直接在预览区换稿。</div><h3>成品和出血</h3><p>净尺寸对应 TrimBox。四边增加指定毫米数得到 BleedBox。外侧另留 12 mm 放置材质、尺寸及八条裁切标记。预览中的彩色虚线不会印刷。</p><h3>清晰度与色彩</h3><p>按实际放置尺寸核算有效 PPI。低于 300 或比例偏差超过 1.2% 且未确认裁切时阻止出件。上限 450 PPI，单张画布最多 4400 万像素。输出 RGB PDF，请与印厂核对色彩流程，打印时使用 100% 实际大小。</p><p>设计稿只在当前页面处理。印前请确认文字安全边距，优先使用设计师已做好出血的源稿。</p>')
+ if(a==='help')openBox('印前规则','<div class="notice">先导入尺寸表，再按物料编号选择同名 JPG、PNG 或 WebP。单张也可直接在预览区换稿。</div><h3>成品和出血</h3><p>净尺寸对应 TrimBox。四边增加指定毫米数得到 BleedBox。外侧另留 12 mm 放置材质、尺寸及八条裁切标记。预览中的彩色虚线不会印刷。</p><h3>清晰度与色彩</h3><p>按实际放置尺寸核算有效 PPI，门槛随材质：喷绘（远看）40，写真、KT 板、PVC 等近看板材 72，纸品 300。低于门槛或比例偏差超过 1.2% 且未确认裁切时阻止出件。上限 450 PPI，单张画布最多 4400 万像素，大幅面自动降采样到上限内。净尺寸最大 5000 mm，更宽的画面请分幅。输出 RGB PDF，请与印厂核对色彩流程，打印时使用 100% 实际大小。</p><p>设计稿只在当前页面处理。印前请确认文字安全边距，优先使用设计师已做好出血的源稿。</p>')
 }
-if(usingDemo)initial().catch(err=>toast(err.message));else paint()
+if(usingDemo)initial().catch(err=>toast(err.message))
+else if(seedItems){jobs=seedItems.map(fromItem);checked()}
+else paint()
 </script><script>
  // Inside the workbench the parent owns navigation and the project switcher.
  if (parent!==self && window.name.startsWith("fn-inline-")){

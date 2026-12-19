@@ -7,7 +7,8 @@ export function quoteSeed(project) {
     rates = [],
     rows = [];
   for (const v of list) {
-    const point = v.name.match(/^([A-E]) · /)?.[1] || "全场";
+    // 点位取统一物料编号的字母段；服务类不占场地点位，记为“全场”。
+    const point = v.service ? "全场" : v.point;
     const sku = v.id;
     const spec = v.spec+(v.suggested ? "（建议用量）":"");
     const unit = v.unit;

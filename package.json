@@ -14,7 +14,8 @@
     "build:deploy": "node scripts/preflight.mjs && npm run build",
     "test:live": "node --env-file-if-exists=.env.local scripts/live.mjs",
     "test:compat": "node scripts/launch.mjs compat",
-    "dev:offline": "vite --host 127.0.0.1"
+    "dev:offline": "vite --host 127.0.0.1",
+    "deliverables": "node scripts/deliverables.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -26,6 +27,7 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.1",
     "vite": "^6.4.1",
     "vite-plugin-singlefile": "^2.3.0"
   },

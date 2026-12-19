@@ -185,9 +185,9 @@ export function createInspection({
     if (action === "examples") {
       if (v.sample !== true) fail(403, "实拍样例仅在模拟项目内使用");
       const gallery = [
-        ["wide", "A", "主舞台 · 全景"],
-        ["detail", "A", "主舞台 · 近景"],
-        ["counter", "C", "签到台 · 待验照片"],
+        ["wide", "A-01", "主舞台 · 全景"],
+        ["detail", "A-01", "主舞台 · 近景"],
+        ["counter", "C-01", "签到台 · 待验照片"],
       ];
       try {
         const photos = gallery.map(([key, point, title]) => {

@@ -377,6 +377,8 @@ export function Home({
   async function submit() {
     if (active || task.current) return;
     warn("");
+    // 记录从提交资料到四样初稿出齐的用时，项目总览据此核对“30 分钟内出齐”。
+    const started = Date.now();
     const brief =
       text.trim() ||
       (already && Object.values(values).some(Boolean)
@@ -558,6 +560,7 @@ export function Home({
             : [],
         },
       }));
+      job = { ...job, timing: { start: started, done: Date.now() } };
       saveProject(key, job);
       select(key);
       write("");

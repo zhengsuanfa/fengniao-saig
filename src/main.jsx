@@ -1,6 +1,7 @@
 import { ExecutionWorkspace } from "./ExecutionLauncher";
 import { updateProjectQuote } from "./quoteSeed.js";
 import { specifications } from "./site.js";
+import { stampDraft } from "./stamp.js";
 import { HistoryButton, Gallery } from "./History";
 import { validPositions } from "./home/arrange";
 import React, { useState, useRef, useEffect } from "react";
@@ -37,6 +38,7 @@ import {
   CircleHelp,
   Box,
   Table2,
+  Workflow,
 } from "lucide-react";
 import {
   initial,
@@ -54,19 +56,20 @@ import {
 } from "./engine";
 import { Floor, Scene, aiPhoto, original } from "./visual";
 import { Proposal } from "./proposal/Book";
-import { Logo, Goods, Positions, warning, csv } from "./Output";
+import { Logo, Goods, PrintList, Positions, warning, csv } from "./Output";
 import { Assistant, useConnection } from "./assistant";
 import "./style.css";
 import { Home } from "./home/Home";
+import { Overview } from "./Overview.jsx";
 import { Gripper } from "./home/Resize";
 import { playIntro } from "./intro/start";
-const tabs = ["项目资料", "平面布局", "现场效果", "物料清单", "报价与复核", "现场验收", "印刷出件"],
-  icons = [FileText, LayoutGrid, Monitor, Layers, Calculator, Camera, Printer];
+const tabs = ["项目资料", "平面布局", "现场效果", "物料清单", "报价与复核", "现场验收", "印刷出件", "闭环总览"],
+  icons = [FileText, LayoutGrid, Monitor, Layers, Calculator, Camera, Printer, Workflow];
 const deepLink = Number(new URLSearchParams(location.search).get("tool"));
 const toolTabs = [27, 28, 29];
 const startTool = toolTabs.includes(deepLink) ? deepLink : 0;
 function blankProject() {
-  return {...initial("C"),name:"新建项目",budget:0,check:false,extra:false,concept:"",style:"",notes:"报价范围待确认",unconfigured:true,entered:{},uid:crypto.randomUUID()};
+  return {...initial("C"),name:"新建项目",budget:0,check:false,extra:false,concept:"",style:"",notes:"报价范围待确认",priceBook:"sample",unconfigured:true,entered:{},uid:crypto.randomUUID()};
 }
 function save(data, name, mime = "text/plain;charset=utf-8") {
   const a = document.createElement("a"),
@@ -436,7 +439,9 @@ function App() {
   }
   async function upload(file, id) {
     try {
-      const value = await loadImage(file);
+      let value = await loadImage(file);
+      // 红线：外部导入的效果图先在像素里烧录“效果图 · 示意”。
+      if (id === "custom") value = await stampDraft(value);
       patch(
         id === "custom"
           ? {
@@ -942,6 +947,7 @@ function App() {
       </div>
       <div className="tablearea">
         <Goods resize p={p} onQuantity={(id,value)=>patch({overrides:{...p.overrides,[id]:value}})} />
+        <PrintList p={p} onOpen={() => nav(6)} />
       </div>
       <div className="caption">
         <span>舞台与主屏按面积计。未指定的配置和用量为布置建议，待现场复核。</span>
@@ -1121,6 +1127,27 @@ function App() {
       </button>
     </>
   );
+  const r7 = (
+    <>
+      <h3>闭环怎么走</h3>
+      <p className="copytext">
+        客户需求进来后，方案里的每件物料都有一个编号（如 A-01 舞台台体、D-01 合影墙）。报价单、现场打卡点位和印刷文件都沿用这个编号，所以任何一个环节改了，其它环节能对上。
+      </p>
+      {line("报价", "按同一清单逐项复核")}
+      {line("验收", "按同一编号打卡、复核")}
+      {line("印刷", "按编号出 PDF，如 D-01-P1")}
+      <div className="sub">红线</div>
+      <ul className="redlines">
+        <li><CheckCircle2 size={15} />效果图带“示意”标注</li>
+        <li><CheckCircle2 size={15} />历史报价单只在本机核对，不外传</li>
+        <li><CheckCircle2 size={15} />现场照片只用于项目内部</li>
+        <li><CheckCircle2 size={15} />设计稿只在本机出件，不外传</li>
+      </ul>
+      <button className="blue big" onClick={() => nav(0)}>
+        从项目资料开始 <ArrowRight />
+      </button>
+    </>
+  );
   const quoteBudget = (
     <>
       {budget}
@@ -1196,7 +1223,7 @@ function App() {
               <AlertCircle size={17} /> {geo.issues.join(" ")}
             </div>
           )}
-          {[r0, r1, r2, r3][tab]}
+          {tab === 7 ? r7 : [r0, r1, r2, r3][tab]}
         </div>
       )}
       {!aiOpen && (
@@ -1424,7 +1451,7 @@ function App() {
             />
             {!home && <main hidden={!!tool}>
               <article className={"tab" + tab}>
-                {[form, layout, effect, table][tab]}
+                {tab === 7 ? <Overview p={p} onGo={nav} hasRender={!!aiPhoto(p)} /> : [form, layout, effect, table][tab]}
               </article>
               {!wide && (
                 <Gripper

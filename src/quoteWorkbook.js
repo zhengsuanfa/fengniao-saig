@@ -1,6 +1,7 @@
 // The workbench also runs from a single offline HTML file. Bundle the existing
 // ZIP implementation and write only the public quotation, never the audit data.
 import { strToU8, zipSync } from "three/addons/libs/fflate.module.js";
+import { CODES } from "./codes.js";
 
 const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -169,7 +170,9 @@ function worksheet(d, state, scope, date) {
       l = state.lines[i];
     const m = state.base.catalog.get(r.sku.trim());
     const spec = [r.spec, m?.mat].filter(Boolean).join(" · ");
-    const name = m?.name?.replace(/^[A-Z] · /, "") || r.sku;
+    // 项目名前带统一物料编号（如 A-01），与方案、验收、印刷对得上，导回复核时也按编号匹配。
+    const sku = r.sku.trim();
+    const name = (CODES[sku] ? CODES[sku] + " " : "") + (m?.name?.replace(/^[A-Z][0-9]*(-\d+)? · /, "") || r.sku);
     const input = area ? "I" + n : "G" + n;
     const height = Math.max(
       32,

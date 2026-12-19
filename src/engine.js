@@ -1,4 +1,6 @@
 import { siteZones, siteConflict } from "./site.js";
+import { codeOf, pointOf } from "./codes.js";
+import { printItems } from "./printItems.js";
 export const rounded = (n) => Math.round(n * 100) / 100;
 export const fmt = (n) =>
   n.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
@@ -207,18 +209,25 @@ export function quoteAmounts(subtotal, kind, rate) {
   return { net: Number(net), tax: Number(tax), total: Number(net + tax) };
 }
 
+// 示例价格表：赛题要求“价格表自己拟一份示例，系统里能改”。正式项目默认套用，
+// 单价可在「报价与复核」逐项改；未选价格表的旧项目仍保留“待询价”。
+export const PRICE_BOOK = "蜂鸟示例价格表（2026 版）";
+export const usesBook = (p) => p.key !== "C" || p.priceBook === "sample";
 export function bill(p) {
   const { sw, sd, bw, bh, n, prices } = p,
     b = p.mode === "garden",
-    list = [];
+    list = [],
+    book = usesBook(p);
   const add = (id, name, spec, mat, qty, unit, base, service = false) => {
     const adjustable = p.key==="C" && ["lights","drape","pa","staff","trans"].includes(id);
     const q = rounded(adjustable ? p.overrides?.[id] ?? qty : qty),
       supplied = id === "robots" || id === "tables",
-      price = supplied ? 0 : prices[id] ?? (p.key === "C" ? null : base),
+      price = supplied ? 0 : prices[id] ?? (book ? base : null),
       cents = price == null ? null : Math.round(price * 100);
     list.push({
       id,
+      code: codeOf(id),
+      point: pointOf(codeOf(id)),
       name,
       spec,
       mat,
@@ -228,7 +237,7 @@ export function bill(p) {
       supplied,
       adjustable,
       suggested:adjustable && p.overrides?.[id]==null,
-      base: p.key === "C" ? price : base,
+      base: book ? base : price,
       service,
       cost: cents == null ? null : Math.round((Math.round(q * 100) * cents) / 100),
     });
@@ -316,6 +325,17 @@ export function bill(p) {
       "座",
       b ? 1200 : 6000,
     );
+  // 印刷物料：导视、证件、桌牌与海报，逐件尺寸见印刷出件（#29），编号 G-02-P*。
+  const prints = printItems(p).filter((x) => x.parent === "G-02");
+  add(
+    "print",
+    "印刷物料",
+    "导视、证件与海报 " + prints.length + " 款，见印刷清单",
+    "写真、PVC 板与纸品",
+    1,
+    "套",
+    b ? 1200 : 2400,
+  );
   add(
     "staff",
     "搭撤与现场执行",
@@ -345,7 +365,7 @@ export function bill(p) {
   const kind = saved?.kind === "net" ? "net" : "gross";
   const legacyGross = kind === "gross" && saved?.agreed === "0" && saved.rate === "0";
   const rate = !legacyGross && typeof saved?.rate === "string"
-    ? saved.rate : p.key === "C" ? "" : "6";
+    ? saved.rate : book ? "6" : "";
   const { net, tax, total } = quoteAmounts(subtotal, kind, rate);
   return {
     list, kind, rate, subtotal, net, tax, total,
@@ -437,24 +457,23 @@ export function interpret(input, p) {
       p.mode === "garden" ? "换书架" : "合影墙",
     ],
   ]) {
-    if (
-      new RegExp("取消|去掉|不要|保留|增加|恢复|加上|需要|要有|留一|开启").test(
-        s,
-      ) &&
-      new RegExp(re).test(s)
-    ) {
+    // 同一分句内“动词 + 若干并列项 + 关键词”都算，如“要签到台和合影墙”；
+    // 否定词放在前面优先匹配，避免“不需要”被当成“需要”。
+    const verbs = "不需要|无需|不用|取消|去掉|不要|保留|增加|恢复|加上|需要|要有|留一个|留一|开启|设置|安排|要";
+    // 用原文匹配：前面已把中文逗号换成空格，会丢掉分句边界。
+    const raw = String(input);
+    if (new RegExp(verbs).test(raw) && new RegExp(re).test(raw)) {
       const ops = [
-        ...s.matchAll(
+        ...raw.matchAll(
           new RegExp(
-            "(取消|去掉|不要|保留|增加|恢复|加上|需要|要有|留一个|开启) *(?:一个)?(?:" +
-              re +
-              ")",
+            // 间隔里不许再出现动词，取离关键词最近的那个：“要求取消合影墙”按“取消”算。
+            "(" + verbs + ")(?:(?!" + verbs + ")[^，。,；;！!？?\\n]){0,10}?(?:" + re + ")",
             "g",
           ),
         ),
       ];
       if (ops.length) {
-        edits[k] = !/(取消|去掉|不要)/.test(ops.at(-1)[1]);
+        edits[k] = !/^(不需要|无需|不用|取消|去掉|不要)$/.test(ops.at(-1)[1]);
         seen.push((edits[k] ? "保留" : "取消") + title);
       }
     }

@@ -110,6 +110,8 @@ export function proposalFrom({
     style: edits.style || current?.style || "简洁明快",
     concept: edits.concept || current?.concept || proposal.summary.slice(0, 92),
     prices: current?.prices || {},
+    // 新方案默认按示例价格表出报价，30 分钟内四样齐全；单价可在报价页逐项修改。
+    priceBook: current?.key === "C" ? current.priceBook : "sample",
     check: edits.check ?? current?.check ?? false,
     extra: edits.extra ?? current?.extra ?? false,
     notes: current?.notes || (brief.match(/[^。，,；]*另计/)?.[0] ?? "报价范围待确认"),

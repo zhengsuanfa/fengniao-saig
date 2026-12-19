@@ -89,12 +89,13 @@ test("图上净尺寸、客户最新要求与手填参数有优先级，报价�
   assert.equal(p.d, 16);
   assert.equal(p.n, 86);
   assert.equal(plan(p).chairs.length, 86);
-  assert.equal(bill(p).total, null);
-  assert.equal(bill(p).balance, null);
-  p.prices = {design:12800, deck:200, back:600, lights:800, drape:900, pa:3300, chair:50, reg:2400, staff:1500, trans:3000};
-  assert.equal(bill(p).total, 7350000);
-  assert.equal(bill(p).goods.length, 7);
-  assert.equal(bill(p).balance, 1650000);
+  assert.equal(bill(p).total, 7590000);
+  assert.equal(bill({ ...p, priceBook: undefined }).total, null);
+  assert.equal(bill({ ...p, priceBook: undefined }).balance, null);
+  p.prices = {design:12800, deck:200, back:600, lights:800, drape:900, pa:3300, chair:50, reg:2400, print:2400, staff:1500, trans:3000};
+  assert.equal(bill(p).total, 7590000);
+  assert.equal(bill(p).goods.length, 8);
+  assert.equal(bill(p).balance, 1410000);
   assert.match(designBrief(p), /86 席/);
   assert.equal(
     proposalFrom({ ...options, overrides: { n: 72 } }).project.n,

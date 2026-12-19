@@ -26,7 +26,7 @@ test("复核后台从保存项目重算座席和总额，响应排除照片和�
   );
   const r = review("26", file);
   assert.equal(r.cards[1][1], "120 / 120");
-  assert.equal(r.cards[3][1], "¥96,800");
+  assert.equal(r.cards[3][1], "¥99,200");
   const html = render("26", r);
   assert.ok(html.includes("&lt;b&gt;活动&lt;/b&gt;"));
   assert.doesNotMatch(html, /hidden-input|hidden-photo|<b>活动/);
@@ -70,10 +70,30 @@ test("核对印刷文件名、成品框、出血框与裁切线，拒绝无关 P
   writeFileSync(join(dir, "M01.pdf"), data);
   writeFileSync(join(dir, "M02.pdf"), data);
   const r = review("29", dir);
-  assert.deepEqual(r.rows[0].slice(2), ["90 × 120", "3", 381, 8, "一致"]);
+  assert.deepEqual(r.rows[0].slice(2), ["90 × 120", "3", "381 / 300", 8, "一致"]);
   assert.equal(r.rows[1].at(-1), "待核");
   writeFileSync(join(dir, "other.pdf"), "other");
   assert.throws(() => review("29", dir));
+});
+test("大幅面喷绘按材质门槛核对，低于门槛判待核", (t) => {
+  const dir = sandbox(t);
+  const file = (id, ppi) => {
+    const subject = Buffer.from(
+      id + "  /  合影墙画面  /  喷绘布 · 铝架包边  4000 × 2500 mm    四边出血 20 mm    数量 1    " + ppi + " PPI ≥ 40",
+      "utf16le",
+    ).swap16().toString("hex");
+    // 4000 × 2500 mm trim, 20 mm bleed, 12 mm slug: page 4064 × 2564 mm
+    const pt = (v) => (v * 72 / 25.4).toFixed(4);
+    return "%PDF-1.7\n/TrimBox [" + [32, 32, 4032, 2532].map(pt).join(" ") + "] /BleedBox [" +
+      [12, 12, 4052, 2552].map(pt).join(" ") + "]\n" + "0 0 m 10 0 l S\n".repeat(8) +
+      "/Subject <FEFF" + subject + "> /Producer (Fengniao Print Studio)";
+  };
+  writeFileSync(join(dir, "D-01-P1.pdf"), file("D-01-P1", 50));
+  writeFileSync(join(dir, "D-01-P2.pdf"), file("D-01-P2", 30));
+  const r = review("29", dir);
+  assert.deepEqual(r.rows[0].slice(2), ["4000 × 2500", "20", "50 / 40", 8, "一致"]);
+  assert.equal(r.rows[1].at(-1), "待核");
+  assert.equal(r.cards.find((c) => c[0] === "低于材质门槛")[1], "1 份");
 });
 test("复核后台仅展示启动时选择的文件，不接受路径或上传", async (t) => {
   const server = createReviewServer(

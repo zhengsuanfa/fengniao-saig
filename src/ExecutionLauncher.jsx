@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import registration from "./assets/prism-reception.jpg";
 import wall from "./assets/prism-photowall.jpg";
+import hallPhoto from "./assets/hall.jpg";
+import lawnPhoto from "./assets/lawn.jpg";
+import { demoViews } from "./pointViews.js";
 import { aiPhoto } from "./visual";
 import { projectQuote } from "./quoteSeed.js";
 import { readRates } from "./rates.js";
-import { inspectionSeed, localTool } from "./execution.js";
+import { PRICE_BOOK, usesBook } from "./engine.js";
+import { CODES } from "./codes.js";
+import { printItems } from "./printItems.js";
+import { inspectionSeed, localTool, projectKey } from "./execution.js";
 import { connectInspection } from "./inspectionBridge.js";
 import quote from "./quote27.html?raw";
 import inspection from "./inspection28.html?raw";
@@ -20,6 +26,19 @@ async function inspectionProject(p) {
   if (ref && !p.custom && ["A", "B"].includes(p.key)) {
     options.demo = p.key;
     if (p.key === "A") options.individual = { C: registration, D: wall };
+    // 三张示例照片演示本机比对：施工前空场、拍错点位、模拟完工。
+    const v = demoViews[p.key];
+    options.samples = p.key === "A"
+      ? [
+          { key: "empty", point: "A-01", title: "主舞台 · 施工前空场（模拟）", src: hallPhoto },
+          { key: "wrong", point: "C-01", title: "签到台 · 误拍成合影墙（模拟）", src: wall },
+          { key: "mock", point: "D-01", title: "合影墙 · 完工（由效果图模拟）", src: wall },
+        ]
+      : [
+          { key: "empty", point: "A-01", title: "舞台 · 施工前空场（模拟）", src: lawnPhoto, region: v.A },
+          { key: "wrong", point: "C-01", title: "签到台 · 误拍成换书架（模拟）", src: ref, region: v.D },
+          { key: "mock", point: "D-01", title: "换书架 · 完工（由效果图模拟）", src: ref, region: v.D },
+        ];
   } else if (ref && p.calibration) {
     const image = new Image();
     image.src = ref;
@@ -39,7 +58,8 @@ const tools = {
   29: [
     "印刷出件",
     print,
-    (p) => ({ name: p?.name || "", sample: p != null && p.key !== "C" }),
+    // 印刷清单由方案物料生成，编号与物料清单、报价一致（#26 → #29）。
+    (p) => ({ name: p?.name || "", key: p ? projectKey(p) : "", sample: p != null && p.key !== "C", items: p ? printItems(p) : null }),
   ],
 };
 // Retain unsaved edits across tabs. Only invalidate the tool whose actual input changed.
@@ -63,7 +83,8 @@ export function ExecutionWorkspace({ tool, project, projectId, openBudget, onQuo
         if (current?.live.version === version) return all;
         let input = seed;
         if (tool === 27 && seed) {
-          input = { ...seed.data, examples: undefined };
+          input = { ...seed.data, examples: undefined,
+            book: project.key === "C" && usesBook(project) ? PRICE_BOOK : "", codes: CODES };
           if (project.key !== "C") input.examples = { correct, exercise };
         }
         const source = localTool(html, input);

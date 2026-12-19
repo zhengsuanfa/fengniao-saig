@@ -1330,7 +1330,7 @@ header .brand{white-space:nowrap}
 <div class="brand"><svg viewBox="0 0 44 40" width="40" height="40" aria-hidden="true"><path fill="#047c71" d="M1 2 28 14 17 21Z"/><path fill="#3bbaa7" d="m4 13 13 9 -6 3Z"/><path fill="#023e48" d="m6 38 14-17 10-11 5 1 8-2-8 5-7 10Z"/><path fill="#44caba" d="m19 21 9 3-22 14Z"/></svg>蜂鸟创意<span>报价复核台</span></div>
 <nav>
 <button data-act="return" data-icon="undo" hidden>回到项目报价</button>
-<button data-act="new" data-icon="add">新建</button><button data-act="open" data-icon="open" title="导入已有的报价 JSON">导入旧报价</button><input hidden id="file" type="file" accept=".json"></nav>
+<button data-act="new" data-icon="add">新建</button><button data-act="open" data-icon="open" title="导入报价单：本工具保存的 JSON，或导出后被改过的 Excel / CSV">导入报价单</button><input hidden id="file" type="file" accept=".json,.xlsx,.csv,.tsv,.txt"></nav>
 </div></header>
 <main class="wrap">
 <section class="heading row">
@@ -1351,6 +1351,7 @@ header .brand{white-space:nowrap}
 <div><h3>原单金额核对</h3><p>选填，独立对照计算值</p></div>
 <label>原单含税总额（元）<span id="writtenMark"></span><input data-doc="written" id="written" maxlength="28" placeholder="输入小写金额" inputmode="decimal"></label>
 <label>原单大写<span id="wordsMark"></span><input data-doc="words" id="words" maxlength="160" placeholder="粘贴原单上的人民币大写"></label>
+<label>原单税额（元）<span id="taxedMark"></span><input data-doc="taxed" id="taxed" maxlength="28" placeholder="选填，核对税点" inputmode="decimal"></label>
 </article>
 </div>
 <aside class="card" id="auditPane" aria-label="实时复核">
@@ -1510,6 +1511,51 @@ const Quote = (() => {
       BigInt(digits.indexOf(m[2] || "零") * 10 + digits.indexOf(m[3] || "零"));
     return cents <= cap && normalized(yuan(cents)) === value ? cents : null;
   }
+  // 宽松读取人民币大写：接受“拾万”省略壹、零的不同写法、圆/元、整/正、人民币前缀、分前省略零。
+  // 返回分；单位顺序错误、数字连写等无法唯一解读时返回 null。
+  function readWords(raw) {
+    let s = str(raw).replace(/\s/g, "").replace(/^(?:人民币|RMB|[¥￥])/i, "")
+      .replace(/圆/g, "元").replace(/〇/g, "零").replace(/[整正]$/, "");
+    if (!s || s.length > 72) return null;
+    let int = s, dec = "";
+    const at = s.indexOf("元");
+    if (at >= 0) { int = s.slice(0, at); dec = s.slice(at + 1); }
+    else if (!/[角分]$/.test(s)) return null;
+    else { int = ""; dec = s; }
+    const dm = dec.match(/^零?(?:([零壹贰叁肆伍陆柒捌玖])角)?零?(?:([壹贰叁肆伍陆柒捌玖])分)?$/);
+    if (!dm) return null;
+    let total = 0n, section = 0n, digit = null, lastUnit = 10000, lastBig = 1000000000000n, zero = false;
+    // 规范写法：中间跳过的数位要写“零”（壹佰零伍元、伍万零伍元）；省略“壹”的“拾”只能写在最前面（拾万元）。
+    // 不合规范的写法有歧义（“壹佰伍”常被读作 150），按无法识别处理。
+    const place = (p) =>
+      zero ||
+      (lastUnit === 10000
+        ? lastBig === 1000000000000n || p >= 1000
+        : p * 10 >= lastUnit);
+    for (const c of int) {
+      const k = digits.indexOf(c);
+      if (c === "零") { if (digit !== null) return null; zero = true; continue; }
+      if (k > 0) { if (digit !== null) return null; digit = BigInt(k); continue; }
+      const u = { 拾: 10, 佰: 100, 仟: 1000 }[c];
+      if (u) {
+        if (u >= lastUnit) return null;
+        if (digit === null) { if (u !== 10 || total || section) return null; digit = 1n; }
+        if (!place(u)) return null;
+        section += digit * BigInt(u); digit = null; lastUnit = u; zero = false;
+        continue;
+      }
+      const big = { 万: 10000n, 亿: 100000000n }[c];
+      if (!big || big >= lastBig) return null;
+      if (digit !== null && !place(1)) return null;
+      section += digit ?? 0n;
+      if (!section) return null;
+      total += section * big; section = 0n; digit = null; lastUnit = 10000; lastBig = big; zero = false;
+    }
+    if (digit !== null && !place(1)) return null;
+    total += section + (digit ?? 0n);
+    const cents = total * 100n + BigInt(digits.indexOf(dm[1] || "零") * 10 + digits.indexOf(dm[2] || "零"));
+    return cents <= cap ? cents : null;
+  }
   const identity = (r) =>
     JSON.stringify([str(r.point), str(r.sku), str(r.spec)]);
   const fields = ["point", "sku", "spec", "unit", "w", "h", "qty", "price"];
@@ -1525,6 +1571,7 @@ const Quote = (() => {
     rate: "税率",
     words: "大写",
     written: "小写",
+    taxed: "税额",
   };
   function errorsFor(row) {
     const errors = {};
@@ -1615,6 +1662,7 @@ const Quote = (() => {
       rate: d.rate || d.agreed,
       written: "",
       words: "",
+      taxed: "",
     };
   }
   function originalTotal(written) {
@@ -1648,6 +1696,16 @@ const Quote = (() => {
     let net = 0n,
       surface = 0n,
       bad = 0;
+    // 只改了规格或点位的行与唯一对应的缺失需求配对，报一处“规格差异 / 点位差异”，不再拆成清单外 + 漏报。
+    const present = new Set(d.rows.map(identity)), paired = new Set();
+    const counterpart = (r) => {
+      const free = [...base.required].filter(([k, v]) => !present.has(k) && !paired.has(k) && str(v.sku) === str(r.sku));
+      for (const [key, same] of [["spec", "point"], ["point", "spec"]]) {
+        const hit = free.filter(([, v]) => str(v[same]) === str(r[same]));
+        if (hit.length === 1) return { key, code: hit[0][0], ref: hit[0][1] };
+      }
+      return null;
+    };
     for (const [i, r] of d.rows.entries()) {
       const l = lines[i],
         code = identity(r);
@@ -1656,7 +1714,24 @@ const Quote = (() => {
       if (l.cents === null) bad++;
       else net += l.cents;
       surface += l.surface ?? 0n;
-      const ref = base.required.get(code);
+      if (str(r.amount) && l.cents !== null) {
+        const written = converters.price(r.amount);
+        if (written !== null && written !== l.cents)
+          add("金额不一致", i, "amount", "原单写 ¥" + money(written) + "，" + (r.unit === "㎡" ? "面积" : "数量") + " × 单价应为 ¥" + money(l.cents), "", null, written - l.cents);
+      }
+      // 原单面积格被改过（宽高数量没动）：按宽 × 高 × 数量核对，误差 0.01 ㎡ 以内算一致。
+      if (str(r.area) && r.unit === "㎡" && l.surface != null) {
+        const want = Number(area(l.surface)), got = Number(r.area);
+        if (Number.isFinite(got) && Math.abs(got - want) > 0.006)
+          add("面积不一致", i, "area", "原单写 " + r.area + " ㎡，宽 × 高 × 数量应为 " + area(l.surface) + " ㎡", "", null, null);
+      }
+      let ref = base.required.get(code);
+      const pair = !refBroken && !ref ? counterpart(r) : null;
+      if (pair) {
+        paired.add(pair.code);
+        ref = pair.ref;
+        add(labels[pair.key] + "差异", i, pair.key, str(r[pair.key]) + " → " + str(ref[pair.key]), ref[pair.key], ref, null);
+      }
       if (!refBroken && !ref) {
         const reason = !base.catalog.has(str(r.sku))
           ? "未知物料"
@@ -1745,7 +1820,7 @@ const Quote = (() => {
     }
     if (!refBroken)
       for (const [key, ref] of base.required) {
-        if (!groups.has(key))
+        if (!groups.has(key) && !paired.has(key))
           add(
             "漏报",
             -1,
@@ -1816,18 +1891,33 @@ const Quote = (() => {
             money(total, false),
           );
       }
-      if (str(d.words) && normalized(d.words) !== normalized(upper)) {
-        const value = readYuan(d.words);
-        add(
-          "大写不一致",
-          -1,
-          "words",
-          value === null
-            ? "原文和计算结果不一致"
-            : "与计算值相差 ¥" + money(abs(value - total)),
-          upper,
-        );
+      if (str(d.words)) {
+        // 合法写法差异（如“拾万”省略壹、零的位置）按金额比，不算错。
+        const value = readWords(d.words);
+        if (value === null)
+          add("大写无法识别", -1, "words", "不符合人民币大写写法，请核对原单", upper);
+        else if (value !== total)
+          add("大写不一致", -1, "words", "原单大写为 ¥" + money(value) + "，与计算值相差 ¥" + money(abs(value - total)), upper);
       }
+      if (str(d.taxed) && tax !== null) {
+        const value = originalTotal(d.taxed);
+        if (value === null) add("无效税额", -1, "taxed", "请输入原单税额，最多两位小数", money(tax, false));
+        else if (value !== tax) {
+          let why = "原单 ¥" + money(value) + "，按 " + d.rate + "% 应为 ¥" + money(tax);
+          if (included && value === round(total * pct, 1000000n)) why += "，疑似直接用含税总额乘税率";
+          else if (net > 0n) {
+            const implied = Number(value * 10000n / net) / 100;
+            if (Math.abs(implied - Number(d.rate)) >= 0.5) why += "，约等于按 " + (Math.round(implied * 10) / 10) + "% 计税";
+          }
+          add("税额不一致", -1, "taxed", why, money(tax, false));
+        }
+      }
+    } else if (str(d.written) && str(d.words)) {
+      // 合计尚不能计算时，仍直接核对原单自身的大小写是否一致。
+      const a = originalTotal(d.written), b = readWords(d.words);
+      if (b === null) add("大写无法识别", -1, "words", "不符合人民币大写写法，请核对原单");
+      else if (a !== null && a !== b)
+        add("大小写不一致", -1, "words", "原单小写 ¥" + money(a) + "，大写为 ¥" + money(b) + "，相差 ¥" + money(abs(a - b)), yuan(a));
     }
     return {
       subtotal,
@@ -1863,6 +1953,9 @@ const Quote = (() => {
     else if (want !== undefined) {
       if (i >= 0) {
         next.rows[i][key] = want;
+        // 改了这一行，原单写的行金额就不再作数，按新明细重算。
+        if (key !== "amount") delete next.rows[i].amount;
+        if (key !== "area") delete next.rows[i].area;
         if (key === "unit") Object.assign(next.rows[i], { w: ref.w, h: ref.h });
       } else next[key] = want;
     }
@@ -1873,6 +1966,196 @@ const Quote = (() => {
     rates: ["sku", "name", "mat", "unit", "price"],
     rows: fields,
   };
+  // ── 导入导师改过的报价表 ─────────────────────────────────────────────
+  // 本工具导出的 Excel（或另存的 CSV）被人改过后再读回来复核。只读第一张工作表的
+  // 单元格文本与缓存值，不执行公式和宏；文件只在本机解析，不上传。
+  const MAX_SHEET = 20 * 1024 * 1024;
+  async function unzip(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let end = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--)
+      if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (end < 0) throw Error("不是有效的 Excel 文件（.xlsx）");
+    const files = new Map();
+    let p = view.getUint32(end + 16, true);
+    for (let n = view.getUint16(end + 10, true); n > 0; n--) {
+      if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) throw Error("Excel 文件已损坏");
+      const nameLen = view.getUint16(p + 28, true);
+      files.set(new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen)), {
+        method: view.getUint16(p + 10, true),
+        size: view.getUint32(p + 20, true),
+        full: view.getUint32(p + 24, true),
+        at: view.getUint32(p + 42, true),
+      });
+      p += 46 + nameLen + view.getUint16(p + 30, true) + view.getUint16(p + 32, true);
+    }
+    const read = async (name) => {
+      const f = files.get(name);
+      if (!f) return null;
+      if (f.full > MAX_SHEET) throw Error("工作表过大");
+      const start = f.at + 30 + view.getUint16(f.at + 26, true) + view.getUint16(f.at + 28, true);
+      const raw = bytes.subarray(start, start + f.size);
+      if (f.method === 0) return new TextDecoder().decode(raw);
+      if (f.method !== 8) throw Error("Excel 使用了不支持的压缩方式");
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const out = new Uint8Array(await new Response(stream).arrayBuffer());
+      if (out.length > MAX_SHEET) throw Error("工作表过大");
+      return new TextDecoder().decode(out);
+    };
+    return { names: [...files.keys()], read };
+  }
+  const unxml = (t) =>
+    t.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi, (m, k) =>
+      ({ lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" })[k.toLowerCase()] ??
+      String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10)));
+  const runs = (x) =>
+    [...x.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((m) => unxml(m[1])).join("");
+  function sheetTable(xml, shared = []) {
+    const table = [];
+    for (const row of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+      for (const c of (row[2] || "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = /\br="([A-Z]{1,3})(\d+)"/.exec(c[1]);
+        if (!ref) continue;
+        const type = /\bt="(\w+)"/.exec(c[1])?.[1];
+        const body = c[2] || "";
+        const v = /<v>([\s\S]*?)<\/v>/.exec(body)?.[1];
+        const value = type === "s" ? shared[Number(v)] ?? "" : type === "inlineStr" ? runs(body) : v == null ? "" : unxml(v);
+        const col = [...ref[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+        const r = Number(ref[2]) - 1;
+        if (r > 5000 || col > 200) continue;
+        (table[r] ||= [])[col] = value;
+      }
+    }
+    return Array.from(table, (r) => Array.from(r || [], (v) => v ?? ""));
+  }
+  async function readXlsx(bytes) {
+    const zip = await unzip(bytes);
+    const sheets = zip.names.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))
+      .sort((a, b) => parseInt(a.slice(19)) - parseInt(b.slice(19)));
+    if (!sheets.length) throw Error("Excel 中没有工作表");
+    const strings = await zip.read("xl/sharedStrings.xml");
+    const shared = strings ? [...strings.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => runs(m[1])) : [];
+    return sheetTable(await zip.read(sheets[0]), shared);
+  }
+  function csvTable(text) {
+    text = text.replace(/^\uFEFF/, "");
+    const first = text.split(/\r?\n/, 1)[0];
+    const sep = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? "\t" : ",";
+    const rows = [[]];
+    let cell = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"' && !cell) quoted = true;
+      else if (ch === sep) { rows.at(-1).push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && text[i + 1] === "\n") i++;
+        rows.at(-1).push(cell);
+        cell = "";
+        rows.push([]);
+      } else cell += ch;
+      if (rows.length > 5000) throw Error("CSV 超过 5000 行");
+    }
+    rows.at(-1).push(cell);
+    return rows;
+  }
+  // 数字去掉 Excel 浮点尾差与千分位；价格保留两位小数，多于两位的原样保留交给复核报错。
+  const tidy = (v, cents = false) => {
+    const t = str(v).replace(/^[¥￥]\s*/, "").replace(/(\d),(?=\d{3}\b)/g, "$1");
+    if (!/^-?\d+(\.\d+)?(e-?\d+)?$/i.test(t)) return t;
+    const n = Number(Number(t).toPrecision(12));
+    const plain = String(n);
+    return cents && !/\.\d{3,}$/.test(plain) ? n.toFixed(2) : plain;
+  };
+  // 点位清单与价格表沿用本项目的基准，只替换报价明细与原单金额；按物料名称或编号对回物料。
+  function fromTable(table, d, codes = {}) {
+    if (!d?.rates?.length || !d?.needs?.length)
+      throw Error("请先从活动方案进入，或导入点位清单与价格表，再导入要复核的报价单");
+    const cleanCell = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+    const head = table.findIndex((r) => r.some((v) => /项目|物料|名称/.test(v)) && r.some((v) => /单价/.test(v)) && r.some((v) => /数量/.test(v)));
+    if (head < 0) throw Error("没有找到报价明细表头（需含 项目、数量、单价 三列）");
+    const header = table[head].map(cleanCell);
+    const col = (re, not) => header.findIndex((h) => re.test(h) && !(not && not.test(h)));
+    const c = {
+      point: col(/点位|区域/), code: col(/编号|SKU/i), name: col(/项目|物料|名称/, /编号/), spec: col(/规格/),
+      w: col(/^宽/), h: col(/^(高|深)/), qty: col(/数量/), unit: col(/单位/), price: col(/单价/),
+      amount: col(/金额/, /单价|合计|总额/), area: col(/面积/),
+    };
+    const short = (n) => str(n).replace(/^[A-Z][0-9]*(-\d+)? · /, "");
+    const byName = new Map(), byCode = new Map();
+    for (const m of d.rates) {
+      byName.set(str(m.name), m);
+      byName.set(short(m.name), m);
+      byName.set(str(m.sku), m);
+    }
+    for (const [sku, code] of Object.entries(codes || {})) {
+      const m = d.rates.find((r) => r.sku === sku);
+      if (m) byCode.set(code, m);
+    }
+    const before = table.slice(0, head).flat().map(cleanCell);
+    const after = (r, i) => r.slice(i + 1).find(Boolean) ?? "";
+    const rateAt = before.findIndex((v) => /^税率/.test(v));
+    let rate = d.rate;
+    if (rateAt >= 0) {
+      const raw = (before[rateAt].replace(/^税率[:：]?\s*/, "") || before.slice(rateAt + 1).find(Boolean) || "").replace(/\s/g, "");
+      const n = Number(raw.replace(/%$/, ""));
+      if (raw && Number.isFinite(n)) rate = String(Number((raw.endsWith("%") || n > 1 ? n : n * 100).toPrecision(10)));
+    }
+    const priceHead = header[c.price] || "";
+    const kind = /未税|不含税/.test(priceHead) ? "net" : /含税/.test(priceHead) ? "gross" : d.kind;
+    const rows = [], totals = {};
+    const get = (r, k) => (c[k] >= 0 ? cleanCell(r[c[k]]) : "");
+    for (const raw of table.slice(head + 1)) {
+      const r = raw.map(cleanCell);
+      const at = r.findIndex(Boolean);
+      if (at < 0) continue;
+      const label = r[at].replace(/[:：]$/, "");
+      if (/^(未税小计|小计)$/.test(label)) continue;
+      if (/^税额$/.test(label)) { totals.taxed = tidy(after(r, at), true); continue; }
+      if (/^(含税合计|含税总额|合计|总计|总价)$/.test(label)) { totals.written = tidy(after(r, at), true); continue; }
+      if (/^(人民币)?大写/.test(label)) { totals.words = after(r, at); continue; }
+      if (/确认|签字|签章|日期/.test(label)) continue;
+      let name = get(r, "name"), code = get(r, "code");
+      if (!name && !code) continue;
+      const lead = /^([A-Z]-\d{2}(?:-\d+)?)\s+(.+)$/.exec(name);
+      if (lead) { code ||= lead[1]; name = lead[2]; }
+      const m = byCode.get(code) || byName.get(name) || byName.get(short(name));
+      let spec = get(r, "spec");
+      if (m?.mat && spec.endsWith(" · " + m.mat)) spec = spec.slice(0, -(m.mat.length + 3));
+      else if (m?.mat && spec === m.mat) spec = "";
+      rows.push({
+        // 表里没有点位列时按本项目清单补上，不把“没写点位”当成错误。
+        point: c.point >= 0 ? get(r, "point") : d.needs.find((n) => n.sku === m?.sku)?.point ?? "",
+        sku: m ? m.sku : name || code,
+        spec,
+        unit: get(r, "unit"),
+        w: tidy(get(r, "w")),
+        h: tidy(get(r, "h")),
+        qty: tidy(get(r, "qty")),
+        price: tidy(get(r, "price"), true),
+        // 原单该行金额：导师可能直接改金额格，复核时与数量 × 单价对照。
+        ...(get(r, "amount") ? { amount: tidy(get(r, "amount"), true) } : {}),
+        ...(/^\d/.test(get(r, "area")) ? { area: tidy(get(r, "area")) } : {}),
+      });
+    }
+    if (!rows.length) throw Error("报价表里没有明细行");
+    if (rows.length > 500) throw Error("单表最多 500 行");
+    const next = clone(d);
+    Object.assign(next, {
+      rows,
+      kind,
+      rate,
+      // 文件里的税率与本项目不同，把本项目税率记为约定税率，复核时报“税率差异”。
+      agreed: !str(d.agreed) && str(d.rate) && rate !== d.rate ? d.rate : d.agreed,
+      written: totals.written ?? "",
+      words: totals.words ?? "",
+      taxed: totals.taxed ?? "",
+    });
+    return next;
+  }
   function restore(raw,allowPending=false) {
     const input = JSON.parse(raw);
     if (!input || input.version !== 1 || !["gross", "net"].includes(input.kind))
@@ -1885,6 +2168,7 @@ const Quote = (() => {
     const d = { version: 1, kind: input.kind, sample: input.sample === true };
     for (const key of ["name", "agreed", "rate", "written", "words"])
       d[key] = take(input, key);
+    d.taxed = input.taxed === undefined ? "" : take(input, "taxed");
     // Legacy gross quotes stored zero solely to disable a second tax charge.
     if (d.kind === "gross" && d.agreed === "0" && d.rate === "0") {
       d.agreed = "";
@@ -1914,12 +2198,17 @@ const Quote = (() => {
     area,
     yuan,
     readYuan,
+    readWords,
     normalized,
     identity,
     clone,
     audit,
     correct,
     restore,
+    readXlsx,
+    sheetTable,
+    csvTable,
+    fromTable,
     labels,
     abs,
     signed,
@@ -1993,7 +2282,7 @@ if (typeof module !== "undefined") module.exports = Quote;
     (k ? icon(k) : "") +
     t +
     "</button>";
-  const blankQuote=()=>({version:1,kind:"gross",name:"新建报价",agreed:"",rate:"",written:"",words:"",sample:false,rates:[],needs:[],rows:[]});
+  const blankQuote=()=>({version:1,kind:"gross",name:"新建报价",agreed:"",rate:"",written:"",words:"",taxed:"",sample:false,rates:[],needs:[],rows:[]});
   let d = blankQuote(),
     draft = null,
     tab = "quote",
@@ -2308,14 +2597,14 @@ if (typeof module !== "undefined") module.exports = Quote;
     let start=$("#empty-quote");
     if(!start){
       start=document.createElement("div");start.id="empty-quote";start.className="empty-panel";
-      start.innerHTML=icon("book")+"<h2>核对一份报价</h2><p>从已保存的报价文件开始，或新建点位清单和价格表。<br>从活动方案进入时，这里会同步当前项目的物料和数量。</p><div class=line>"+button("new","新建报价","add")+button("open","导入报价 JSON","open",'class="primary"')+"</div>";
+      start.innerHTML=icon("book")+"<h2>核对一份报价</h2><p>从已保存的报价文件开始，或新建点位清单和价格表。<br>从活动方案进入时，这里会同步当前项目的物料和数量。</p><div class=line>"+button("new","新建报价","add")+button("open","导入报价文件","open",'class="primary"')+"</div>";
       document.querySelector("main").prepend(start);
     }
     start.hidden=!idle;
     $("#origin").innerHTML =
       icon("lock") + (doc.sample ? "虚构示例" : "本地项目") + " · 本地核算";
     $("#name").textContent = doc.name;
-    $("#note").textContent = doc.sample ? "示例价格及税率仅用于演示。" : "";
+    $("#note").textContent = doc.sample ? "示例价格及税率仅用于演示。" : linked && initial?.book ? "单价取自" + initial.book + "，可逐项修改，或用「导入单价」换成自有价格表。" : "";
     $("#rate").value = doc.rate;
     $("[data-act=return]").hidden = !linkedData || linked;
     $("[data-act=budget]").hidden = !connected || !linked;
@@ -2326,6 +2615,7 @@ if (typeof module !== "undefined") module.exports = Quote;
     $("#taxHint").textContent = doc.kind === "gross" ? "从总价拆出税额" : "按小计加收税额";
     $("#written").value = d.written;
     $("#words").value = d.words;
+    $("#taxed").value = d.taxed || "";
     $("#count").textContent = d.rows.length;
     $("#original").hidden = tab !== "quote";
     document
@@ -2372,7 +2662,8 @@ if (typeof module !== "undefined") module.exports = Quote;
           l = lines[i],
           m = base.catalog.get(r.sku.trim());
         const mat = tr.querySelector(".mat");
-        mat.textContent = m?.name || "待匹配物料";
+        const code = initial?.codes?.[r.sku.trim()];
+        mat.textContent = m ? (code ? code + " · " + m.name.replace(/^[A-Z][0-9]* · /, "") : m.name) : "待匹配物料";
         mat.title = [m?.name, m?.mat, r.spec].join(" · ");
         const a = tr.querySelector(".area");
         a.innerHTML =
@@ -2418,16 +2709,16 @@ if (typeof module !== "undefined") module.exports = Quote;
       "err",
       !!rateIssue,
     );
-    ["written", "words"].forEach((k) => {
+    ["written", "words", "taxed"].forEach((k) => {
       const wrong = issues.some((it) => it.key === k);
       $("#" + k).classList.toggle("err", wrong);
-      $("#" + k + "Mark").innerHTML = !d[k].trim()
+      $("#" + k + "Mark").innerHTML = !String(d[k] ?? "").trim()
         ? "未录入"
-        : !complete
+        : wrong
+          ? "<em>不一致</em>"
+          : !complete
           ? "待计算"
-          : wrong
-            ? "<em>不一致</em>"
-            : "<b>一致</b>";
+          : "<b>一致</b>";
     });
     $("#progress").hidden = !!draft;
     $("#meter").max = d.needs.length || 1;
@@ -2542,7 +2833,7 @@ if (typeof module !== "undefined") module.exports = Quote;
         "</select>"
       : esc(it.why);
     const right =
-      it.key === "words" || it.key === "written"
+      (it.key === "words" || it.key === "written" || it.key === "taxed") && it.want
         ? "<p>应为 " + esc(it.want) + "</p>"
         : "";
     return (
@@ -2652,7 +2943,7 @@ if (typeof module !== "undefined") module.exports = Quote;
               '[data-line="' +
                 it.i +
                 '"] [data-k="' +
-                (it.ids ? "point" : it.key) +
+                (it.ids ? "point" : it.key === "amount" ? "price" : it.key === "area" ? "w" : it.key) +
                 '"]',
             )
           : $("#" + it.key) || $("#totals");
@@ -2890,7 +3181,7 @@ if (typeof module !== "undefined") module.exports = Quote;
         const it = state.issues[id];
         if (it.key === "missing") limit(d.rows);
         if (
-          ["words", "written"].includes(it.key) &&
+          ["words", "written", "taxed"].includes(it.key) &&
           !confirm("确认将原单输入改为 " + it.want + "？")
         )
           return;
@@ -2939,6 +3230,7 @@ if (typeof module !== "undefined") module.exports = Quote;
     else {
       const row = project()[list][i];
       row[k] = el.value;
+      if (list === "rows") { delete row.amount; delete row.area; }
       if (!draft && k === "price" && el.dataset.initialRate === "1") {
         const entry = d.rates.find(m => m.sku === row.sku);
         if (entry) entry.price = Quote.converters.price(el.value) === null ? "" : el.value;
@@ -2957,12 +3249,34 @@ if (typeof module !== "undefined") module.exports = Quote;
     if (!draft) refresh();
     else $("#baseError").textContent = "";
   });
+  // 导师在导出的 Excel 里改过的报价单：按本项目点位清单与价格表复核，不写回方案。
+  async function importSheet(file) {
+    let table;
+    if (/\.xlsx$/i.test(file.name)) table = await Quote.readXlsx(new Uint8Array(await file.arrayBuffer()));
+    else {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let text;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+      catch { text = new TextDecoder("gbk").decode(bytes); }
+      table = Quote.csvTable(text);
+    }
+    // 基准：表头写着哪个项目就用哪个（导出时第 2 行是项目名）；都对不上时用从方案进入的项目报价。
+    const head = table.slice(0, 6).flat().map((v) => String(v ?? "").trim());
+    const base = [linkedData, d].find((x) => x?.needs?.length && head.includes(x.name)) || (linkedData?.needs?.length ? linkedData : d);
+    const next = Quote.fromTable(table, base, initial?.codes);
+    if (!draft && approve()) {
+      setData(next);
+      const state = Quote.audit(next);
+      msg("已导入 " + next.rows.length + " 行" + (next.written ? " · 原单合计 ¥" + Number(next.written).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "") + " · 按本项目点位清单与价格表复核，发现 " + state.issues.length + " 项");
+    }
+  }
   $("#file").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
     try {
       if (file.size > 5 * 1024 * 1024) throw Error("文件不得超过 5 MB");
+      if (/\.(xlsx|csv|tsv|txt)$/i.test(file.name)) return await importSheet(file);
       const next = restore(await file.text(), true);
       if (baseline(next, true).problems.length) throw Error("请检查导入报价的价格表与点位基准");
       if(initial && next.sample!==!!initial.sample) throw Error("模拟报价与正式项目分别处理，请切换至对应项目。");
