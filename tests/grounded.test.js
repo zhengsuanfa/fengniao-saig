@@ -74,6 +74,7 @@ test("主视觉只生成一次，照片外框像素、座椅总数和示意水�
  const body={input:"科技主视觉",brief,images:[image,image],layout:sceneLayout(p),preserveVenue:true};
  const out=await renderScene(body,{renderTimeout:10000},service,undefined,async()=>new Response(art));
  assert.equal(out.mode,"locked");
+ assert.equal(out.project.n,p.n);assert.equal(out.project.w,p.w);assert(out.project.site);
  assert.equal(out.calibration.chairs,216);
  assert(out.calibration.lossless);
  const img=sharp(Buffer.from(out.image.split(",")[1],"base64"));

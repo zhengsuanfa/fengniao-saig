@@ -88,7 +88,8 @@ function palette(p) {
 }
 
 // The plan is the source of truth even when the designer has dragged a point.
-export function proposalData(p) {
+// 模板文案：模型不可用或输出未通过核对时才使用，提案页脚会标“模板文案”。
+function templateData(p) {
   const g = plan(p),
     q = bill(p),
     site = p.site || {},
@@ -277,7 +278,32 @@ export function proposalData(p) {
           "逐项确认用量、单价、税率及另计费用。",
     ],
   ];
+  // 交给模型撰写提案文字的“项目事实”。数字全部来自方案计算，模型只能引用这些数字。
+  const facts = {
+    项目: p.name,
+    类型: garden ? "户外活动" : "室内活动",
+    客户需求: (p.brief || "").slice(-600),
+    设计说明: p.concept || "",
+    视觉方向: p.style || "",
+    场地: { 净宽米: p.w, 进深米: p.d, 净高米: site.height || "需现场确认", 立柱: columns, 门前留空区: keep },
+    来宾人数: p.n,
+    座位: seatNote,
+    嘉宾席: vip,
+    舞台: { 宽米: a.w, 深米: a.d },
+    [b.label]: { 宽米: b.w, 高米: b.h },
+    中央通道宽米: p.gap,
+    签到台: p.check ? side("C") + "侧" : "无",
+    [garden ? "换书架" : "合影墙"]: service ? side("D") + "侧" : "无",
+    体验台: tables || "无",
+    机器人: robot ? robot + " 台" + (enters ? "，沿中央通道入场" : "") : "无",
+    预算: budget,
+    预算情况: balance || "待确认",
+    待补单价: issues,
+    客户自带物料: owned.map((v) => v.name),
+    租赁与制作物料: outlay.map((v) => v.name),
+  };
   return {
+    facts,
     p,
     g,
     q,
@@ -309,4 +335,32 @@ export function proposalData(p) {
     narrative,
     colors: palette(p),
   };
+}
+
+export function proposalFacts(p) {
+  return templateData(p).facts;
+}
+// 项目文件可能来自别处：结构不对的文字一律不用。
+const str = (v, max) => typeof v === "string" && v.length <= max;
+const rows = (v, n, limits) =>
+  Array.isArray(v) && v.length === n &&
+  v.every((r) => Array.isArray(r) && r.length === limits.length && r.every((x, i) => str(x, limits[i]) && x));
+export function validText(t) {
+  return (
+    !!t && typeof t === "object" &&
+    str(t.headline, 16) && str(t.arrive, 60) && str(t.exit, 60) && str(t.ending ?? "", 40) &&
+    Array.isArray(t.colors) && t.colors.length === 3 &&
+    t.colors.every((c) => Array.isArray(c) && str(c[0], 4) && /^#[0-9A-F]{6}$/i.test(c[1])) &&
+    rows(t.stages, 6, [8, 12, 90, 30]) && rows(t.checks, 4, [8, 10, 90])
+  );
+}
+// 项目事实没变时使用模型撰写的文字；否则（或从未撰写过）用模板，并标明来源。
+export function proposalData(p) {
+  const d = templateData(p);
+  const t = p.proposalText;
+  if (t && validText(t.data) && typeof t.model === "string" && t.key === JSON.stringify(d.facts)) {
+    const { headline, colors, arrive, exit, ending, stages, checks } = t.data;
+    return { ...d, headline, colors, arrive, exit, ending: ending || "", stages, checks, source: { kind: "model", model: t.model.slice(0, 40) } };
+  }
+  return { ...d, source: { kind: "template" } };
 }

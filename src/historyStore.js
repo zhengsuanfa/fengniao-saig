@@ -1,3 +1,4 @@
+import { snapshotOf } from "./projectSnapshot.js";
 // Store only scene inputs and results. Never persist request headers or access codes.
 let database;
 function openStore() {
@@ -59,6 +60,7 @@ export async function remember(
         width: out.width,
         height: out.height,
         hasFloor: !!images[1],
+        restorable: !!out.project,
         thumb: await thumb(out.image).catch(() => ""),
       };
       await run(true, (rows, files) => {
@@ -68,6 +70,8 @@ export async function remember(
           image: out.image,
           photo: images[0],
           floor: images[1] || "",
+          ...(out.project ? { project: out.project } : {}),
+          ...(out.calibration ? { calibration: out.calibration } : {}),
         });
       });
       saved = "已存入本浏览器历史";
@@ -133,9 +137,13 @@ export function exportScene({
   brief,
   model,
   createdAt,
+  project,
+  calibration,
 }) {
   const data = {
     format: "fengniao-image-v1",
+    project,
+    calibration,
     name,
     renderedBy: model,
     renderBrief: input,
@@ -206,6 +214,12 @@ export async function importScene(file, local, resize) {
       ? brief.slice(0, 2000)
       : undefined;
   const projectName = String(data.name || "已导入项目").slice(0, 150);
+  // 备份文件自带快照；完整项目文件（A/B/C）本身就是项目，直接取它的参数。
+  const project =
+    data.format === "fengniao-image-v1"
+      ? data.project
+      : snapshotOf({ ...data, name: projectName });
+  const calibration = data.calibration;
   if (local) {
     const out = await disk("import", undefined, {
       input,
@@ -214,6 +228,8 @@ export async function importScene(file, local, resize) {
       image,
       images,
       brief: originalBrief,
+      project,
+      calibration,
     });
     window.dispatchEvent(new Event("fn-history"));
     return {
@@ -247,6 +263,8 @@ export async function importScene(file, local, resize) {
       model,
       width: decoded.naturalWidth,
       height: decoded.naturalHeight,
+      project,
+      calibration,
     },
     { images, input, brief: originalBrief, projectName, source: "import" },
   );

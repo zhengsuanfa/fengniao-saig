@@ -32,8 +32,9 @@
 - 客户发来场地照片、平面图和一句需求，SAIG 千问 4 max 识图后只返回结构化参数；平面图没标尺寸时提示补全，不瞎猜。实测补齐尺寸后 97 秒出齐点位图、效果图、物料清单和报价，总览自动记下用时。
 - 点位即物料编号（A-01 舞台、B-01 LED、D-01 合影墙），平面布局的舞台 48 ㎡、观众席 120 席与物料清单逐项一致；拖动舞台或座席，清单和报价即时重算。
 - 尺寸、数量、金额全部由共享计算模块按可编辑的价格表算，模型不碰金额；示例项目含税 ¥99,200，与 #27 报价复核结果一致。
-- 效果图由 qwen-image-3.0-pro 出图，“示意”标注写进图片像素，导出、转发都带着（红线）。
-- 一键导出完整提案 PDF（场地、分区、效果图、物料、报价等 10 个章节）；室内发布会、户外草坪读书会两个场地各跑一遍，成品在仓库 docs/交付。
+- 效果图是「原照合成 · AI 主视觉」：保留客户的场地原照，LED 主屏画面由 qwen-image-3.0-pro 现场生成，舞台、座椅按平面点位由代码透视合成；“示意”标注写进图片像素，导出、转发都带着（红线）。两个「数据模拟」示例在离线时显示仓库里的预置示例图，界面标「预置示例图（非实时生成）」。
+- 参数以模型识别为准：需求文字里的数字只做交叉核对，与模型不一致时逐项列出；需求和图纸都没给的舞台、主屏、通道等标「默认值，待确认」。
+- 一键导出完整提案 PDF（场地、分区、效果图、物料、报价等 10 个章节）。提案标题、配色、流程分工和定稿清单由 SAIG 按项目参数撰写，系统核对其中的数字都来自方案；模型不可用或核对不过时用模板文案，页脚标「模板文案」；室内发布会、户外草坪读书会两个场地各跑一遍，成品在仓库 docs/交付。
 
 ### #27 物料清单和报价自动核算
 
@@ -119,10 +120,13 @@ npm start
 | `SAIG_TIMEOUT_MS` | 普通请求时限，默认 90000 毫秒，允许 1000–110000 |
 | `SAIG_MAX_CONCURRENCY` | 每个服务进程最多几个未完成请求，默认 2，允许 1–12 |
 | `SAIG_PLAN_FORMAT` | `json_object` 或 `text`。默认站点加默认模型用已实测的 json_object，其他组合默认 text，仍会做 JSON 解析和字段检查 |
+| `SAIG_IMAGE_HOSTS` | 成图下载允许的域名后缀，逗号分隔，默认 `aliyuncs.com,dashscope.com`；接口根地址的域名会自动加入 |
+| `SAIG_KEYCHAIN_SERVICE` | 可选。macOS 钥匙串里存 SAIG 密钥的条目名；只在没配 `SAIG_API_KEY` 时读取 |
+| `SAIG_KEYCHAIN_ACCOUNT` | 可选。上面钥匙串条目的账户名，不填则按条目名查找 |
 | `PORT` | 本地端口，默认 4316 |
 
 - 密钥只放本地 `.env.local` 或部署平台的环境变量。前端代码里没有密钥，浏览器只请求同源的 `/api/saig`。
-- macOS 上没配 `SAIG_API_KEY` 时，启动脚本可以用系统 `security` 命令从钥匙串读取 SAIG 密钥，只留在进程内存里，不写进文件（触发条件和条目设置见 [scripts/launch.mjs](scripts/launch.mjs)）。不需要登录任何个人聊天账号。
+- 设了 `SAIG_KEYCHAIN_SERVICE` 且没配 `SAIG_API_KEY` 时，启动脚本用系统 `security` 命令从钥匙串读取 SAIG 密钥，只留在进程内存里，不写进文件（见 [scripts/launch.mjs](scripts/launch.mjs)）。模型名、接口地址等默认值只在 [server/config.js](server/config.js) 一处，均可用环境变量覆盖。
 - 换同一平台的模型只改 `SAIG_MODEL`。换兼容供应商要同时设根地址、模型和该供应商自己的服务端密钥，并先确认新模型支持带图消息和结构化输出。项目不依赖流式响应和工具调用。
 - 交付脚本可用 `CHROME=` 指定浏览器路径、`BASE=` 指定工作台地址；`ALL=1` 时草坪读书会也出一套印刷 PDF。
 - 录制评审视频的脚本另从 `.env` 读 `DOUBAO_TTS_*` 等配音变量，只用于录片，见 [scripts/video/README.md](scripts/video/README.md)。
@@ -140,7 +144,7 @@ npm start
 npm test
 ```
 
-`npm test` 先跑 [test.mjs](test.mjs) 里的方案计算断言（两个示例场地的座席数、总价等），再用 `node --test` 跑 `tests/*.test.js` 的单元测试，不消耗模型额度。最近一次记录：85 条测试通过，构建通过（[docs/迭代记录.md](docs/迭代记录.md) 第 11 轮，2026-12-19）。
+`npm test` 先跑 [test.mjs](test.mjs) 里的方案计算断言（两个示例场地的座席数、总价等），再用 `node --test` 跑 `tests/*.test.js` 的单元测试，不消耗模型额度。最近一次记录：90 条测试通过，构建通过（2026-12-19；第 11 轮见 [docs/迭代记录.md](docs/迭代记录.md)）。
 
 | 命令 | 作用 |
 |---|---|
@@ -183,6 +187,7 @@ npm test
 |---|---|---|
 | 识别场地照片、平面图和需求（intake） | `SAIG_MODEL`，默认 qwen4-max | [server/intake.js](server/intake.js) |
 | 对话改方案、生成策划方案（chat / plan） | `SAIG_MODEL` | [server/business.js](server/business.js)、[server/saig.js](server/saig.js) |
+| 撰写提案书文字（proposal） | `SAIG_MODEL` | [server/proposal.js](server/proposal.js) |
 | 效果图主屏画面素材（render） | `SAIG_IMAGE_MODEL`，默认 qwen-image-3.0-pro | [server/render.js](server/render.js) |
 | 验收双图核对（inspection） | `SAIG_MODEL` | [server/inspectionVision.js](server/inspectionVision.js) |
 
@@ -310,7 +315,7 @@ npm test
 ### 生成历史与迁移
 
 - 首页和工作台顶栏都能打开「生成历史」，本机也可直达 http://127.0.0.1:4316/?history=1 。可按项目、需求或日期搜索，按完成状态筛选。清空对话和切换项目都不删记录，误移的记录可从回收站恢复。
-- 成功记录保存带「示意」的 WebP（或旧版 JPG）、实际发给模型的压缩参考图、出图指令、项目名、时间和模型。点图片可下载；「复用需求与图片」会建新副本并预填，只有再次提交才调用模型。布局、报价和完整聊天不随出图记录恢复，继续编辑提案请「保存项目」。
+- 成功记录保存带「示意」的 WebP（或旧版 JPG）、实际发给模型的压缩参考图、出图指令、项目名、时间和模型。点图片可下载。新记录同时保存生成时的项目快照（布局参数、人数、预算、文案、报价设置和合成标定），「在工作台打开」按原参数恢复平面布局、效果图、物料清单和报价，不调用模型；没有快照的旧记录按需求文字重建，缺的尺寸需手动补，效果图需重新生成。完整聊天不随记录恢复。
 - 「备份出图记录」得到单张成图和配套资料的 JSON，在另一台电脑用「导入旧图」恢复；也可导入含蜂鸟 AI 成图的项目 JSON。同一张图重复导入会提示已有记录。
 - 本机版历史在项目根目录的 `.fengniao-history/`，在同一目录启动服务即可继续访问。服务接到出图请求后先落盘，再请求模型。换机时在没有任务运行时复制该目录，避免覆盖已有文件。磁盘写入失败时页面会提示，请直接下载成图。
 - 设了团队访问码或部署到 Vercel 时，成图写入当前站点的浏览器 IndexedDB，等显示保存成功再关页。同一浏览器配置文件的使用者都能看到这些记录，建议每人用独立的浏览器配置。
@@ -345,6 +350,7 @@ node scripts/review.mjs 29 "解压后的PDF目录"
 
 - 单轮提问可用 `input` 代替 `messages`。多轮 `messages` 用 user 和 assistant，最后一条为 user。`images` 可附 1–2 张 JPEG、PNG、WebP 的 base64 data URL，单张不超过 200 万字符，整体不超过 4 MiB。普通对话返回 `model` 和 `content`。
 - `task` 为 `plan` 时使用服务端固定的提案约束，并传 `context` 项目摘要，返回 `proposal`（含 summary、patch 和 questions）。
+- `task` 为 `proposal` 时传 `facts`（网页按方案算出的项目事实），返回提案书文字 `text`；文字里出现项目事实以外的数字会被拒绝。
 - 现场出图：`task` 设为 `render`，`input` 为 1–2000 字的完整要求，`images` 是先原照后底图的 data URL 数组。原照模式要传 `preserveVenue: true` 和两份素材，可附 `layout` 实际参数。成功返回 `mode: "locked"` 和带标识的 WebP 数据 `image`。后端只下载允许域名内的成图链接（见 [server/render.js](server/render.js)），更换图片供应商时要先核对结果链接的域名。
 - 服务端代码可复用 `server/saig.js` 里的 `createService().chat({system,messages})`。SDK 从 `choices[0].message.content` 读结果，同时兼容该站点标成事件流的单条 JSON。
 

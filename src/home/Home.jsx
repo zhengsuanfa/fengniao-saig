@@ -1,4 +1,5 @@
 import { sceneLayout } from "../site";
+import { projectMetaOf } from "../projectSnapshot.js";
 import { HistoryButton } from "../History";
 import { remember } from "../historyStore";
 import React, { useState, useEffect, useRef } from "react";
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 import { Logo } from "../Output";
 import { Proposal } from "../proposal/Book";
+import { proposalStale, writeProposal } from "../proposal/ai.js";
 import { Floor, Scene, aiPhoto } from "../visual";
 import { bill, plan, money, signature } from "../engine";
 import { vision } from "../assistant";
@@ -113,6 +115,12 @@ function Result({ p, step, open, notes, issue, preview }) {
       </div>
       {notes?.evidence && (
         <div className="fn-check">图纸与尺寸核对　{notes.evidence}</div>
+      )}
+      {notes?.conflicts?.length > 0 && (
+        <div className="fn-check">文字与模型不一致　{notes.conflicts.join("；")}。如不对，请在输入框写明后重发或手填。</div>
+      )}
+      {notes?.assumed?.length > 0 && (
+        <div className="fn-check">默认值，待确认　{notes.assumed.join("、")}</div>
       )}
       {g.issues.length > 0 ? (
         <div className="fn-warn">
@@ -268,6 +276,20 @@ export function Home({
   const entries = Object.keys(projects)
     .filter((k) => k.startsWith("draft-"))
     .reverse();
+  // 提案文字默认由 SAIG 撰写（与工作台“导出提案”同一逻辑），失败时用模板并在页脚标注。
+  async function previewProposal() {
+    if (current && conn?.ready && !conn.protected && proposalStale(current) && !active) {
+      work("正在请 SAIG 撰写提案文字");
+      try {
+        saveProject(id, { ...current, proposalText: await writeProposal(current) });
+      } catch (e) {
+        warn(e.message + " 本次使用模板文案。");
+      } finally {
+        work("");
+      }
+    }
+    proposalRef.current?.show();
+  }
   const open = (k, t = 0) => {
     if (active) return;
     toggle(false);
@@ -493,6 +515,7 @@ export function Home({
         );
         return;
       }
+      notes = { ...notes, conflicts: result.conflicts, assumed: result.assumed };
       job = {...result.project,uid:current?.uid||crypto.randomUUID()};
       changes = Object.keys(manual)
         .map((k) => inputs[k][0] + " " + manual[k] + inputs[k][1])
@@ -511,7 +534,7 @@ export function Home({
             brief: job.brief.slice(-2000),
             projectName: job.name.slice(0, 150),
             source: "home",
-            preserveVenue:true, layout:sceneLayout(job),
+            preserveVenue:true, layout:sceneLayout(job), meta:projectMetaOf(job),
           });
           if (out.mode !== "locked" || !/^data:image\/webp;base64,/.test(out.image))
             throw Error("未取得可用的效果图。");
@@ -943,7 +966,7 @@ export function Home({
               </div>
               {view && (!message || stage) && (
                 <Result
-                  preview={()=>proposalRef.current?.show()}
+                  preview={previewProposal}
                   p={view}
                   step={stage?.step || 5}
                   notes={stage?.notes || log?.notes}

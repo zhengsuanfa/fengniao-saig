@@ -51,6 +51,39 @@ export function readText(text, p) {
   }
   return edits;
 }
+// 模型识别结果为准，正则读到的明示数字只做交叉核对；两者不一致时列出来请用户确认。
+export const paramNames = {
+  w: ["场地净宽", "m"],
+  d: ["场地进深", "m"],
+  n: ["来宾人数", "人"],
+  budget: ["预算", "元"],
+  sw: ["舞台宽", "m"],
+  sd: ["舞台深", "m"],
+  bw: ["背景宽", "m"],
+  bh: ["背景高", "m"],
+  gap: ["中央通道", "m"],
+  col: ["每排上限", "席"],
+};
+export function crossCheck(text, model) {
+  return Object.keys(paramNames)
+    .filter((k) => typeof text[k] === "number" && typeof model[k] === "number" && text[k] !== model[k])
+    .map((k) => paramNames[k][0] + "：文字里是 " + text[k] + "，模型识别为 " + model[k] + paramNames[k][1] + "，已按模型");
+}
+// 新项目里没有来自需求、图纸或手填的参数由系统补默认值，结果里逐项标“默认值，待确认”。
+export function assumedOf(p, given) {
+  const garden = p.mode === "garden";
+  const out = [];
+  const pairs = [
+    [["sw", "sd"], "舞台 " + p.sw + " × " + p.sd + " m"],
+    [["bw", "bh"], (garden ? "背景板 " : "主屏 ") + p.bw + " × " + p.bh + " m"],
+    [["gap"], "中央通道 " + p.gap + " m"],
+  ];
+  for (const [keys, text] of pairs) if (keys.some((k) => given[k] == null)) out.push(text);
+  if (given.style == null) out.push("视觉方向「" + p.style + "」");
+  if (given.check == null) out.push(p.check ? "设签到台" : "不设签到台");
+  if (given.extra == null) out.push((p.extra ? "设" : "不设") + (garden ? "换书架" : "合影墙"));
+  return out;
+}
 export function proposalFrom({
   current,
   brief,
@@ -62,7 +95,10 @@ export function proposalFrom({
   const base = initial(mode === "garden" ? "B" : "A");
   const same = current?.mode === mode;
   const local = readText(brief, current || base);
-  const edits = { ...proposal.patch, ...local, ...fieldsOf(overrides) };
+  // 新项目按模型从图纸读到的净尺寸；修改已有项目时沿用当前尺寸，除非文字明确改了。
+  const model = { ...(current ? {} : proposal.measures), ...proposal.patch };
+  const conflicts = crossCheck(local, model);
+  const edits = { ...local, ...model, ...fieldsOf(overrides) };
   if (
     current &&
     /^预算[\s调整改为成设至到:：]*[\d,.]+\s*[万千元wW]*[。！! ]*$/.test(brief)
@@ -160,7 +196,7 @@ export function proposalFrom({
     for (const k of ["custom", "linked", "renderedBy", "renderBrief","calibration"])
       p[k] = current[k];
   }
-  return { project: p, geometry, facts };
+  return { project: p, geometry, facts, conflicts, assumed: same ? [] : assumedOf(p, edits) };
 }
 export function designBrief(p) {
   const g = plan(p);

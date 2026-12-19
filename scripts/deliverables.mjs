@@ -14,6 +14,10 @@ const BASE = process.env.BASE || "http://127.0.0.1:4316/";
 const OUT = resolve(process.argv[2] || "docs/交付");
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const MENTOR = resolve("docs/样例/PRISM-报价单-导师改5处.xlsx");
+// PROJECTS=a.json,b.json：用真实链路（SAIG 识图、出图）生成后「保存项目」得到的项目文件出 #26 成品，
+// 只重做 #26 的文件与截图（26-2～26-7），#27–#29 不动。服务需以 npm run serve 连真实模型启动，
+// 提案文字由模型撰写；不传时沿用两个「数据模拟」示例项目，可离线运行。
+const PROJECTS = (process.env.PROJECTS || "").split(",").map((v) => v.trim()).filter(Boolean).map((v) => resolve(v));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dir = (...p) => {
   const d = join(OUT, ...p);
@@ -131,7 +135,8 @@ async function venue(name, short, primary) {
   await download(() => exportMenu("功能分区图"), out);
   // 完整提案：打开预览后用 Chrome 的打印引擎直接出 PDF（与“导出 PDF”同一套打印样式）。
   await exportMenu("完整提案");
-  await js(`await until(()=>document.querySelector('dialog.book-preview[open]'));await document.fonts.ready;
+  // 连着模型时会先请 SAIG 撰写提案文字，最多等两分钟。
+  await js(`await until(()=>document.querySelector('dialog.book-preview[open]'),150000);await document.fonts.ready;
     await Promise.all([...document.querySelectorAll('.paper img')].map(i=>i.decode().catch(()=>{})));await wait(800);`);
   if (primary) await shot("26-7 完整提案预览 · " + short);
   const pdf = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
@@ -142,6 +147,17 @@ async function venue(name, short, primary) {
   await download(() => js(`press(frame().contentDocument,'导出报价单');`), out);
 }
 
+// 从「项目」菜单打开一个项目文件，返回项目名。
+async function importProject(file) {
+  await js(`press(document.querySelector('header'),document.querySelector('header button.project').textContent.trim());
+    await until(()=>document.querySelector('.menu.left'));`);
+  const el = await send("Runtime.evaluate", { expression: "document.querySelector('.menu.left input[aria-label=\\'打开项目文件\\']')" });
+  if (!el.result.objectId) throw Error("没有「打开项目文件」");
+  await send("DOM.setFileInputFiles", { files: [file], objectId: el.result.objectId });
+  return js(`await until(()=>[...document.querySelectorAll('.toast,[role=status]')].some(t=>/项目已载入|不是有效/.test(t.textContent)));
+    if([...document.querySelectorAll('.toast,[role=status]')].some(t=>/不是有效/.test(t.textContent)))throw Error('项目文件无效');
+    await wait(1200);return document.querySelector('header button.project').textContent.trim();`);
+}
 async function quote27() {
   const out = dir("27-报价复核");
   await js(`await tab('报价与复核');await wait(1500);`);
@@ -339,6 +355,13 @@ try {
   await shot("26-1 对话首页 · 上传场地照片、平面图并说需求");
   await js(`press(document,'数据模拟');await until(()=>document.querySelector('nav.workspace-tabs'));await wait(1200);`);
 
+  if (PROJECTS.length) {
+    for (const [i, file] of PROJECTS.entries()) {
+      const name = await importProject(file);
+      await venue(name, "ABCDEFGH"[i] + "-" + name.replace(/[\\/:*?"<>|·\s]+/g, ""), i === 0);
+    }
+    console.log("完成（#26 真实项目）：" + OUT);
+  } else {
   const A = "PRISM · 新品发布会", B = "树下见 · 草坪读书会";
   await venue(A, "A-PRISM新品发布会", true);
   await quote27();
@@ -353,6 +376,7 @@ try {
   // 赛题要 10 份成品 PDF：默认只出 PRISM 一套；ALL=1 时草坪读书会也出一套。
   if (process.env.ALL) await print29("B-草坪读书会", false);
   console.log("完成：" + OUT);
+  }
 } finally {
   await cleanup();
 }

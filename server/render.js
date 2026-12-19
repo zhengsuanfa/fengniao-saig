@@ -5,6 +5,8 @@ import { sceneLayout } from "../src/site.js";
 import { proposalFrom } from "../src/home/draft.js";
 import label from "./label.js";
 import { Fault } from "./saig.js";
+import { imageHostsOf } from "./config.js";
+import { projectSnapshot } from "./snapshot.js";
 import { plain, requestFor } from "./business.js";
 
 const bad = (message) => new Fault(400, "BAD_REFERENCE", message);
@@ -32,14 +34,15 @@ async function dimensions(buffer) {
 
 // Do not return a signed, temporary, unlabelled image URL to the browser.
 // Download only provider output, never a URL supplied by a user or by chat.
-async function download(url, signal, fetchImage) {
+async function download(url, signal, fetchImage, cfg) {
   const ref = new URL(url);
+  const host = ref.hostname.toLowerCase();
   if (
     ref.protocol !== "https:" ||
     ref.port ||
     ref.username ||
     ref.password ||
-    !/(^|\.)(aliyuncs\.com|dashscope\.com|markyin\.com)$/.test(ref.hostname)
+    !imageHostsOf(cfg).some((h) => host === h || host.endsWith("." + h))
   )
     throw delivery();
   const r = await fetchImage(ref, { redirect: "error", signal });
@@ -128,11 +131,14 @@ export async function renderScene(
       ].join("\n");
       const url=await service.image({prompt,signal,artwork:true});
       signal.throwIfAborted();
-      const art=await download(url,signal,fetchImage);
+      const art=await download(url,signal,fetchImage,cfg);
       await dimensions(art);
       const out=await compositeVenue(Buffer.from(body.images[0].split(",")[1],"base64"),art,locked);
       signal.throwIfAborted();
-      return {...out,model:cfg.imageModel,mode:"locked",floor,
+      // 生成历史凭这份快照把成图恢复成工作台项目：布局取服务端实际合成用的参数。
+      const snapshot=projectSnapshot(p,{name:plain(body.projectName,150)||project.name,brief,
+        meta:body.layout?body.meta:{concept:project.concept,style:project.style,budget:project.budget,notes:project.notes,priceBook:"sample"}});
+      return {...out,model:cfg.imageModel,mode:"locked",floor,project:snapshot,
         ...(body.layout ? {} : {geometry:{...sceneLayout(p),name:project.name,concept:project.concept,style:project.style,budget:project.budget,notes:project.notes}})};
     }
     const description = await service.chat({
@@ -160,7 +166,7 @@ export async function renderScene(
     const url = await service.image({ prompt, photo: body.images[0], signal });
     signal.throwIfAborted();
     try {
-      const result = await proof(await download(url, signal, fetchImage));
+      const result = await proof(await download(url, signal, fetchImage, cfg));
       signal.throwIfAborted();
       return { ...result, model: cfg.imageModel, mode: cfg.imageMode, floor };
     } catch {

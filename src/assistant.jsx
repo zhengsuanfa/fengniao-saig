@@ -1,4 +1,5 @@
 import { sceneLayout } from "./site";
+import { projectMetaOf } from "./projectSnapshot.js";
 import { remember } from "./historyStore";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -255,7 +256,7 @@ export function Assistant({
             ? {
                 task: "render",
                 preserveVenue: true,
-                ...(!p.unconfigured && refs.photo.project && refs.floor?.project ? { layout: sceneLayout(p), brief: p.brief || question } : {}),
+                ...(!p.unconfigured && refs.photo.project && refs.floor?.project ? { layout: sceneLayout(p), meta: projectMetaOf(p), brief: p.brief || question } : {}),
                 input: question,
                 images,
                 source: "scene",

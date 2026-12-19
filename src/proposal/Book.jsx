@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useImperativeHandle } from "react";
 import { Ruler, MapPin, Maximize, Grid2X2 } from "lucide-react";
 import { Logo } from "../Output";
-import { Floor, Scene, aiPhoto, original } from "../visual";
+import { Floor, Scene, aiPhoto, original, presetPhoto } from "../visual";
 import { clean } from "../engine.js";
 import { Axon, Front, Section, PhasePlan } from "./Drawings";
 import { proposalData, amountInWords, num, cash, decimal } from "./content.js";
@@ -100,6 +100,9 @@ function Sheet({ page, index, count, data }) {
           <i />
           <span>
             {p.key === "C" ? "设计提案 · 讨论稿" : "模拟数据 · 仅供演示"}
+            {data.source?.kind === "model"
+              ? " · 文案由 " + data.source.model + " 撰写，数字经系统核对"
+              : " · 模板文案"}
           </span>
           <b>{pageLabel}</b>
         </footer>
@@ -420,9 +423,11 @@ function Render({ data: { p, a, b, seatNote, vipNote } }) {
         <p>
           {!ready
             ? "当前显示透视排布示意。"
-            : p.calibration
-              ? "场地原照与布置合成。"
-              : "设计效果示意。"}
+            : presetPhoto(p)
+              ? "预置示例图，非本次实时生成。"
+              : p.calibration
+                ? "场地原照与布置合成。"
+                : "设计效果示意。"}
           画面供确认视觉方向，点位以平面图为准。
         </p>
       </div>
@@ -688,7 +693,9 @@ function chapters(d) {
       "render",
       {
         sub: aiPhoto(p)
-          ? p.calibration
+          ? presetPhoto(p)
+            ? "预置示例　/　主视角"
+            : p.calibration
             ? "原照合成　/　主视角"
             : "设计效果　/　主视角"
           : "透视排布　/　主视角",

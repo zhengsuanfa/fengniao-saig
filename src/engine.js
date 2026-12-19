@@ -482,8 +482,6 @@ export function interpret(input, p) {
     edits.flip = !p.flip;
     seen.push("两侧点位已对调");
   }
-  if (/五彩斑斓的黑/.test(s)) edits.style = "五彩斑斓的黑";
-  if (/原木与绿植/.test(s)) edits.style = "原木与绿植";
   return { edits, seen };
 }
 export function suggest(p) {
@@ -551,7 +549,7 @@ const quickEdits = [
   /^每排(?:上限|改为|改成|设为|为)?\d+(?:人|位|席)?$/,
   /^(?:中间)?通道(?:宽度?)?(?:改为|改成|为)?\d+(?:\.\d+)?[米m]$/,
   /^(?:取消|去掉|不要|保留|增加|恢复|加上|需要|要有|留一个|开启)(?:一个)?(?:签到[台区]?|合影[墙区]?|拍照区?|换书[架区]?|图书交换区?)$/,
-  /^(?:对调两侧|对调|互换|左右对调|两侧对调|交换位置|五彩斑斓的黑|原木与绿植)$/,
+  /^(?:对调两侧|对调|互换|左右对调|两侧对调|交换位置)$/,
 ];
 export function isQuickEdit(text) {
   const parts = text

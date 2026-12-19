@@ -1,26 +1,15 @@
 // Local entry only. Production reads the provider secret from the host.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { config, defaultBase } from "../server/config.js";
+import { config } from "../server/config.js";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const useSAIG =
-  (process.env.SAIG_BASE_URL?.trim() || defaultBase).replace(/\/+$/, "") ===
-  defaultBase;
-if (
-  useSAIG &&
-  !process.env.SAIG_API_KEY?.trim() &&
-  process.platform === "darwin"
-) {
+// 可选：macOS 钥匙串取密钥。仅在 .env.local 设置了 SAIG_KEYCHAIN_SERVICE 且未直接给出密钥时使用。
+const keychain = process.env.SAIG_KEYCHAIN_SERVICE?.trim();
+if (keychain && !process.env.SAIG_API_KEY?.trim() && process.platform === "darwin") {
+  const account = process.env.SAIG_KEYCHAIN_ACCOUNT?.trim();
   const result = spawnSync(
     "/usr/bin/security",
-    [
-      "find-generic-password",
-      "-a",
-      "qidu",
-      "-s",
-      "SAIG-2026-Claude-Code",
-      "-w",
-    ],
+    ["find-generic-password", ...(account ? ["-a", account] : []), "-s", keychain, "-w"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
   );
   if (result.status === 0) process.env.SAIG_API_KEY = result.stdout.trim();

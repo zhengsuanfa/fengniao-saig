@@ -18,6 +18,8 @@ export const aiPhoto = (p) =>
         ? garden
         : prism
       : "";
+// 示例项目未改动时显示的仓库预置图：不是本次实时生成的，界面上一律用中性标注。
+export const presetPhoto = (p) => !!aiPhoto(p) && !(p.custom && p.linked === signature(p));
 export const colmap = {
   A: "#1556e3",
   B: "#113ca4",

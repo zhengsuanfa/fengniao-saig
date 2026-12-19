@@ -320,6 +320,7 @@ export function Gallery({ conn, close, reuse }) {
                           : r.source === "import"
                             ? "项目导入"
                             : "对话出图"}
+                        {r.restorable ? " · 可恢复为项目" : " · 旧记录"}
                       </small>
                     </div>
                   </button>
@@ -458,12 +459,14 @@ export function Gallery({ conn, close, reuse }) {
             {!focus.trashed && focus.status !== "pending" && (
               <button className="history-reuse" onClick={() => reuse(focus)}>
                 <PencilLine />
-                复用需求与图片
+                在工作台打开
               </button>
             )}
             {!focus.trashed && focus.status !== "pending" && (
               <small style={{ marginTop: 6 }}>
-                复用会创建副本，不自动生成。原布局和报价请从完整项目文件恢复。
+                {focus.project
+                  ? "按生成时的布局、效果图、物料清单和报价恢复为工作台项目，不会调用模型。"
+                  : "旧版记录没保存布局参数：打开后按需求文字重建，缺的尺寸需补，效果图要重新生成。"}
               </small>
             )}
             {focus.status !== "pending" && (

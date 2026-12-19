@@ -1,6 +1,7 @@
 import { ExecutionWorkspace } from "./ExecutionLauncher";
 import { updateProjectQuote } from "./quoteSeed.js";
 import { specifications } from "./site.js";
+import { readText, crossCheck, assumedOf, summaryFor } from "./home/draft.js";
 import { stampDraft } from "./stamp.js";
 import { HistoryButton, Gallery } from "./History";
 import { validPositions } from "./home/arrange";
@@ -56,8 +57,9 @@ import {
 } from "./engine";
 import { Floor, Scene, aiPhoto, original } from "./visual";
 import { Proposal } from "./proposal/Book";
+import { proposalStale, writeProposal } from "./proposal/ai.js";
 import { Logo, Goods, PrintList, Positions, warning, csv } from "./Output";
-import { Assistant, useConnection } from "./assistant";
+import { Assistant, useConnection, vision } from "./assistant";
 import "./style.css";
 import { Home } from "./home/Home";
 import { Overview } from "./Overview.jsx";
@@ -162,28 +164,75 @@ function App() {
       window.history.replaceState(null, "", url);
     }
   }
-  function reuseHistory(item) {
+  // 生成历史 → 工作台项目。新记录带生成时的项目快照，按原参数恢复布局、效果图、清单和报价；
+  // 旧记录没有快照，只能从需求文字和原图重建，缺的尺寸由用户补，效果图需重新生成。
+  function openHistory(item) {
     closeHistory();
-    const id = "draft-" + Date.now();
-    const scene = {
-      ...blankProject(),
-      name: item.name,
-      brief: item.brief || item.input,
-      photo: item.photo,
-      base: item.floor || "",
-    };
-    if (item.image) {
-      scene.custom = item.image;
-      scene.linked = signature(scene);
-      scene.renderedBy = item.model;
-      scene.renderBrief = item.input;
+    const id = "history-" + item.id;
+    if (projects[id]) {
+      switchProject(id);
+      go(projects[id].unconfigured ? 0 : 2);
+      toast("已切换到这条记录的项目，保留了你之后的修改。");
+      return;
+    }
+    const files = { photo: item.photo || "", base: item.floor || "" };
+    let scene, note;
+    const restored = item.project && { ...blankProject(), ...item.project };
+    if (restored && !plan({ ...restored, key: "C", ...files }).issues.length) {
+      scene = {
+        ...restored,
+        key: "C",
+        unconfigured: false,
+        entered: { w: true, d: true, n: true },
+        ...files,
+        historyId: item.id,
+      };
+      if (item.image) {
+        Object.assign(scene, {
+          custom: item.image,
+          calibration: item.calibration,
+          renderedBy: item.model,
+          renderBrief: item.input,
+        });
+        scene.linked = signature(scene);
+      }
+      note = item.image
+        ? "已按生成时的参数恢复：平面布局、效果图、物料清单和报价与当时一致。"
+        : "已按当时的参数恢复布局；这次出图没有成功，可在「现场效果」重新生成。";
+    } else {
+      const brief = item.brief || item.input || "";
+      const mode = /草坪|草地|户外|露天|花园/.test(brief) ? "garden" : "hall";
+      const base = {
+        ...blankProject(),
+        mode,
+        name: (item.name || "历史项目").slice(0, 40),
+        brief,
+        ...files,
+        historyId: item.id,
+      };
+      const edits = readText(brief, base);
+      scene = { ...base, ...edits, site: specifications(brief) };
+      const missing = ["w", "d", "n"].filter((k) => !edits[k]);
+      scene.entered = Object.fromEntries(
+        ["w", "d", "n"].filter((k) => edits[k]).map((k) => [k, true]),
+      );
+      if (!missing.length && !plan(scene).issues.length) scene.unconfigured = false;
+      note =
+        "这条是旧版记录，生成时没有保存布局参数。已恢复照片、平面图和需求" +
+        (edits.n ? "、人数" : "") +
+        (edits.budget ? "、预算" : "") +
+        "；" +
+        (missing.length
+          ? (conn?.ready && !conn.protected
+            ? "缺" + missing.map((k) => fields[k]).join("、") + "，可直接点「生成四项初稿」由模型从平面图读取，或按图手填，"
+            : "请按平面图补" + missing.map((k) => fields[k]).join("、") + "后点「按参数本地排布」，")
+          : "布局已按需求文字重排，") +
+        "效果图需要重新生成（原图仍可在生成历史下载）。";
     }
     switchProject(id);
     setProjects((all) => ({ ...all, [id]: scene }));
-    go(0);
-    setSeed(item);
-    setAiOpen("render");
-    toast("已在新副本中载入配图和需求。尺寸及报价请另行核对。");
+    go(scene.unconfigured ? 0 : 2);
+    toast(note);
   }
   const [topHeight, setTopHeight] = useState(0);
   const [inspectorWidth, setInspectorWidth] = useState(0);
@@ -374,34 +423,96 @@ function App() {
       )}
     </div>
   );
-  function run() {
+  // 有 AI 服务且两张图齐全时，先由模型识别需求和图纸，参数以模型为准、正则只做交叉核对；
+  // 否则按左栏参数与需求文字本地排布，按钮也如实写“按参数本地排布”。
+  const aiArrange = !!(conn?.ready && !conn.protected && p.key === "C" && p.photo && p.base);
+  const [arranging, setArranging] = useState(false);
+  async function run() {
+    if (arranging) return;
     try {
-      const parsed =
-        brief !== null ? interpret(draft, p) : { edits: {}, seen: [] };
-      if(blank && ["w","d","n"].some(k=>!p.entered?.[k] && !parsed.edits[k])){toast("请补充净宽、进深和来宾人数。");return;}
-      let np = { ...p, brief: draft, ...parsed.edits,unconfigured:false,site:specifications(draft,p.site) };
       if (!draft.trim()) {
         toast("请填写客户需求");
         return;
       }
+      const parsed =
+        brief !== null ? interpret(draft, p) : { edits: {}, seen: [] };
+      const userSet = blank
+        ? Object.fromEntries(["w", "d", "n"].filter((k) => p.entered?.[k]).map((k) => [k, p[k]]))
+        : {};
+      let model = {}, site = {}, named = "", aiNote = "", conflicts = [];
+      if (aiArrange) {
+        setArranging(true);
+        try {
+          const images = await Promise.all([vision(p.photo), vision(p.base)]);
+          const res = await fetch("/api/saig", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              task: "intake",
+              input: draft,
+              images,
+              context: JSON.stringify({ previous: summaryFor(p), manual: userSet, unit: "米、元、人" }),
+            }),
+            signal: AbortSignal.timeout((conn.timeout || 90000) + 7000),
+          });
+          const out = await res.json().catch(() => null);
+          if (!res.ok || !out?.proposal?.patch)
+            throw Error(out?.error?.message || "智能体没有返回有效结果。");
+          const pr = out.proposal;
+          model = { ...(blank ? pr.measures : {}), ...pr.patch };
+          site = pr.site || {};
+          named = pr.name || "";
+          conflicts = crossCheck(parsed.edits, model);
+          aiNote = "参数由 " + out.model + " 识别。";
+        } catch (e) {
+          aiNote = (e.name === "TimeoutError" ? "识别超时" : e.message.replace(/[。.]$/, "")) + "，本次按文字参数本地排布。";
+        } finally {
+          setArranging(false);
+        }
+      }
+      const { style, concept, ...numbers } = model;
+      const edits = {
+        ...parsed.edits,
+        ...numbers,
+        ...userSet,
+        ...(style && !p.style ? { style } : {}),
+        ...(concept && !p.concept ? { concept } : {}),
+      };
+      if (blank && ["w", "d", "n"].some((k) => !edits[k])) {
+        toast("请补充净宽、进深和来宾人数。" + aiNote);
+        return;
+      }
+      let np = {
+        ...p,
+        brief: draft,
+        ...edits,
+        ...(blank && named && p.name === "新建项目" ? { name: named } : {}),
+        unconfigured: false,
+        site: specifications(draft, { ...p.site, ...site }),
+      };
       const g = plan(np);
       if (g.issues.length) {
         toast(g.issues[0]);
         return;
       }
       put(np);
+      const assumed = blank ? assumedOf(np, edits) : [];
       setReply(
         "已排入 " +
           g.chairs.length +
           " 席，生成 " +
           bill(np).goods.length +
-          " 项物料和报价。",
+          " 项物料和报价。" +
+          aiNote +
+          (conflicts.length ? "文字与模型不一致：" + conflicts.join("；") + "。" : "") +
+          (assumed.length ? "默认值，待确认：" + assumed.join("、") + "。" : ""),
       );
       write(null);
       go(1);
       showLayer("layout");
       open("");
     } catch (e) {
+      setArranging(false);
       toast(e.message);
     }
   }
@@ -597,6 +708,31 @@ function App() {
     fn();
     open("");
   }
+  // 提案文字默认由 SAIG 按项目事实撰写；服务不可用或输出未通过核对时用模板，页脚标“模板文案”。
+  const [writing, setWriting] = useState(false);
+  async function exportProposal() {
+    if (errors) {
+      toast(geo.issues[0]);
+      return;
+    }
+    open("");
+    if (writing) return;
+    if (conn?.ready && !conn.protected && proposalStale(p)) {
+      const id = key;
+      setWriting(true);
+      toast("正在请 SAIG 按项目参数撰写提案文字…");
+      try {
+        const text = await writeProposal(p);
+        setProjects((all) => ({ ...all, [id]: { ...all[id], proposalText: text } }));
+        toast("提案文字已由 " + text.model + " 撰写，数字已与方案核对。");
+      } catch (e) {
+        toast((e.name === "TimeoutError" ? "撰写超时" : e.message) + " 本次使用模板文案。");
+      } finally {
+        setWriting(false);
+      }
+    } else if (!conn?.ready) toast("AI 服务未连接，提案使用模板文案。");
+    proposalRef.current?.show();
+  }
   function download(type) {
     output(() =>
       save(
@@ -725,7 +861,7 @@ function App() {
         )}
         {tool !== 27 && popup === "export" && (
           <div className="menu right">
-            <button onClick={() => output(() => proposalRef.current?.show())}>
+            <button onClick={exportProposal}>
               <Printer />
               完整提案 · 预览与导出 PDF
             </button>
@@ -926,7 +1062,7 @@ function App() {
                   ? p.renderedBy
                     ? p.calibration?"原照合成 · AI 主视觉":"AI 效果图"
                     : "导入效果图"
-                  : "AI 效果图"
+                  : "预置示例图（非实时生成）"
                 : "实时透视排布") + " · 示意　/　数量与尺寸以平面图、清单为准"}
         </span>
         {aiPhoto(p) && p.calibration && <a className="link" href={aiPhoto(p)} download={p.name+"-效果图-示意.webp"}><Download/>下载示意图</a>}
@@ -1013,8 +1149,8 @@ function App() {
         <br />
         可识别阿拉伯数字人数、预算及舞台规格。
       </div>
-      <button className="blue big" onClick={run}>
-        生成四项初稿 <ArrowRight />
+      <button className="blue big" onClick={run} disabled={arranging}>
+        {arranging ? "正在识别需求和图纸…" : aiArrange ? "生成四项初稿" : "按参数本地排布"} <ArrowRight />
       </button>
     </>
   );
@@ -1391,7 +1527,7 @@ function App() {
   return (
     <>
       {gallery && (
-        <Gallery conn={conn} close={closeHistory} reuse={reuseHistory} />
+        <Gallery conn={conn} close={closeHistory} reuse={openHistory} />
       )}
       <Home
         openHistory={() => setGallery(true)}

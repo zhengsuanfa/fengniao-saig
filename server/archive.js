@@ -12,6 +12,11 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { Fault } from "./saig.js";
 import { requestFor, plain } from "./business.js";
+import { validSnapshot } from "./snapshot.js";
+const validCalibration = (c) =>
+  c && typeof c === "object" && !Array.isArray(c) && JSON.stringify(c).length < 2000
+    ? c
+    : undefined;
 
 const localFolder = fileURLToPath(
   new URL("../.fengniao-history/", import.meta.url),
@@ -103,8 +108,18 @@ export function createArchive(root = localFolder) {
         try {
           if (out) {
             const { image, width, height } = out;
-            await atomic(file(id, "data"), { ...detail, image, width, height });
+            const project = validSnapshot(out.project);
+            const calibration = validCalibration(out.calibration);
+            await atomic(file(id, "data"), {
+              ...detail,
+              image,
+              width,
+              height,
+              ...(project ? { project } : {}),
+              ...(calibration ? { calibration } : {}),
+            });
             Object.assign(row, {
+              restorable: !!project,
               status: "ready",
               hash: hash(image),
               width,
@@ -150,7 +165,13 @@ export function createArchive(root = localFolder) {
       undefined,
       true,
     );
-    await record.finish({ image, width: meta.width, height: meta.height });
+    await record.finish({
+      image,
+      width: meta.width,
+      height: meta.height,
+      project: body.project,
+      calibration: body.calibration,
+    });
     return { id: record.id };
   }
   async function handle(body) {
@@ -176,7 +197,11 @@ export function createArchive(root = localFolder) {
     }
     if (!isId(id)) throw new Fault(400, "BAD_ID", "记录编号有误。");
     const row = await info(id);
-    if (action === "get") return { ...row, ...(await read(id, "data")) };
+    if (action === "get") {
+      const data = await read(id, "data");
+      const project = validSnapshot(data.project);
+      return { ...row, ...data, project: project || undefined, calibration: validCalibration(data.calibration) };
+    }
     if (["trash", "restore"].includes(action) && row.status !== "pending") {
       row.trashed = action === "trash";
       await atomic(file(id, "summary"), row);

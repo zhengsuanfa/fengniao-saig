@@ -5,6 +5,7 @@ import { config } from "../server/config.js";
 import { Fault, createService, classify } from "../server/saig.js";
 import { requestFor, parseProposal } from "../server/business.js";
 import { renderScene } from "../server/render.js";
+import { writeProposalText } from "../server/proposal.js";
 const MAX = 4 * 1024 * 1024;
 const digest = (v) => createHash("sha256").update(v).digest();
 async function bodyOf(req, max = MAX) {
@@ -109,6 +110,8 @@ export function makeHandler(
         throw new Fault(400, "IMPORT", "仅可导入项目成图。");
       if (body?.task === "inspection")
         return send(200,await inspectSite(body,cfg,service,abort.signal));
+      if (body?.task === "proposal")
+        return send(200, await writeProposalText(body, cfg, service, abort.signal));
       if (body?.task === "intake")
         return send(200, await intake(body, cfg, service, abort.signal));
       if (body?.task === "history") {

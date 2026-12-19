@@ -75,7 +75,7 @@ test("无标注时不套用场地尺寸，无预算时只给估价", () => {
     ),
   );
 });
-test("图上净尺寸、客户最新要求与手填参数有优先级，报价按清单逐笔计算", () => {
+test("模型读到的图上净尺寸为准，文字不一致时列出核对；手填参数优先，报价按清单逐笔计算", () => {
   const proposal = parseIntake(
     JSON.stringify({
       ...response,
@@ -84,7 +84,18 @@ test("图上净尺寸、客户最新要求与手填参数有优先级，报价�
       evidence: "标注22×18",
     }),
   );
-  const { project: p } = proposalFrom({ ...options, proposal });
+  const checked = proposalFrom({ ...options, proposal });
+  assert.deepEqual([checked.project.w, checked.project.d], [22, 18]);
+  assert.match(checked.conflicts.join("；"), /场地净宽：文字里是 20，模型识别为 22m，已按模型/);
+  assert.equal(proposalFrom({ ...options, proposal, overrides: { w: 20, d: 16 } }).conflicts.length, 2, "手填只改结果，核对照常列出");
+  assert.deepEqual(proposalFrom({ ...options, proposal, overrides: { w: 20, d: 16 } }).project.w, 20);
+  // 模型没有从图纸读出尺寸时，用需求文字里明示的尺寸。
+  const { project: p, assumed } = proposalFrom(options);
+  assert.deepEqual(assumed, ["中央通道 2 m"], "需求和模型都没给的参数标为默认值");
+  assert.deepEqual(
+    proposalFrom({ ...options, brief: "场地 20×16 米，86 人。" }).assumed,
+    ["舞台 12 × 4 m", "主屏 10 × 4 m", "中央通道 2 m", "不设签到台", "不设合影墙"],
+  );
   assert.equal(p.w, 20);
   assert.equal(p.d, 16);
   assert.equal(p.n, 86);
