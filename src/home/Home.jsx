@@ -559,7 +559,7 @@ export function Home({
               ? "已停止等待出图。"
               : e.name === "TimeoutError"
                 ? "等待效果图超时。"
-                : e.message + "。") +
+                : e.message.replace(/[。.]+$/, "") + "。") +
             "当前为本地透视示意。请先核对出图记录和额度，系统不会自动重试。";
         }
       } else if (ac.signal.aborted) problem = "已停止出图，保留透视示意。";
