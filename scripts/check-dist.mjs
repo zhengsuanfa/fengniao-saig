@@ -4,7 +4,7 @@ if (!file.includes("/api/saig")) throw Error("网页未连接同源 SAIG 路由"
 if (
   [
     "SAIG_API_KEY",
-    "SAIG-2026-Claude-Code",
+    process.env.SAIG_KEYCHAIN_SERVICE,
     "llm.markyin.com",
     process.env.SAIG_API_KEY,
     process.env.APP_ACCESS_TOKEN,
