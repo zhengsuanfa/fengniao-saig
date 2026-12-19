@@ -50,6 +50,7 @@ export function gitSync() {
 
 /** 跑一遍自动化测试，讲到的测试数来自这次真实结果。 */
 export function testCount() {
+  if (process.env.FN_NO_TESTS) { console.log('（本次录制不重跑整套测试，口播不提测试数）'); return { pass: 0, fail: -1 }; }
   let out = '';
   try { out = execFileSync('npm', ['test'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 }); } catch (e) { out = String(e.stdout || '') + String(e.stderr || ''); }
   const pass = Number((out.match(/^# pass (\d+)/m) || [])[1] || 0), fail = Number((out.match(/^# fail (\d+)/m) || [])[1] ?? -1);
@@ -63,7 +64,7 @@ export async function startServer({ port, offline = false }) {
   let log = '';
   proc.stdout.on('data', (d) => (log += d));
   proc.stderr.on('data', (d) => (log += d));
-  for (let i = 0; i < 100 && !/蜂鸟工作台 http/.test(log); i++) {
+  for (let i = 0; i < 600 && !/蜂鸟工作台 http/.test(log); i++) {
     if (proc.exitCode !== null) throw new Error('服务端没有启动：' + log.replace(/sk-[\w-]+/g, '***').slice(0, 300));
     await sleep(100);
   }

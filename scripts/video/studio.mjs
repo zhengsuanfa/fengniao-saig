@@ -154,7 +154,7 @@ export async function openStudio({ base, workDir, tts, slides = {}, headless = t
   const frameDir = path.join(workDir, 'frames');
   fs.rmSync(frameDir, { recursive: true, force: true });
   fs.mkdirSync(frameDir, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless, args: ['--hide-scrollbars', '--force-color-profile=srgb'] });
+  const browser = await chromium.launch({ channel: 'chrome', headless, args: ['--hide-scrollbars', '--force-color-profile=srgb', ...(process.env.VIDEO_CHROME_ARGS ? process.env.VIDEO_CHROME_ARGS.split(' ') : [])] });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
